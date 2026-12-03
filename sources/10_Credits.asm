@@ -1016,7 +1016,7 @@ pf1_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
 	ADDF.W	QUADWORD_SIZE*2,a0
 	dbf	d7,pf1_set_playfield_loop
@@ -1034,7 +1034,7 @@ pf2_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
 	ADDF.W	QUADWORD_SIZE*2,a0
 	dbf	d7,pf2_set_playfield_loop
@@ -1145,7 +1145,7 @@ mgv_clear_extra_playfield
 	clr.w	d0
 	move.l	cl2_construction2(a3),a0
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTDPTL+WORD_SIZE(a0)
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTDPTH+WORD_SIZE(a0)
 	rts
 
@@ -1155,8 +1155,8 @@ mgv_calc_y_speed
 	move.w	mgv_y_anglespeed_angle(a3),d2
 	lea	sine_table,a0
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	MULSF.W mgv_y_anglespeed_radius*2,d0,d1 ; y_speed = (r*sin(w))/2^15
-	swap	d0
+	MULSF.W mgv_y_anglespeed_radius*2,d0,d1 ; y_speed = r*sin(w)
+	swap	d0			; /2^16
 	move.w	d0,mgv_y_speed(a3)
 	addq.w	#mgv_y_anglespeed_speed,d2
 	and.w	#sine_table_length-1,d2 ; remove overflow
@@ -1305,8 +1305,8 @@ mgv_draw_lines_loop2
 	beq.s	mgv_draw_lines_skip1
 	add.l	d5,d1			; next bitplane
 mgv_draw_lines_skip1
-	move.w	d0,cl2_ext3_BLTCON1-cl2_ext3_BLTCON0(a6)
-	swap	d0
+	move.w	d0,cl2_ext3_BLTCON1-cl2_ext3_BLTCON0(a6) ; BLTCON1
+	swap	d0			; BLTCON0 bits
 	move.w	d0,(a6)			; BLTCON0
 	MULUF.W 2,d2			; 4*dx
 	move.w	d4,cl2_ext3_BLTBMOD-cl2_ext3_BLTCON0(a6) ; 4*dy
@@ -1324,7 +1324,7 @@ mgv_draw_lines_skip1
 mgv_draw_lines_skip2
 	dbf	d6,mgv_draw_lines_loop2
 mgv_draw_lines_skip3
-	swap	d7		 	; low word: loop counter
+	swap	d7		 	; loop counter
 	dbf	d7,mgv_draw_lines_loop1
 	lea	variables+mgv_lines_counter(pc),a0
 	move.w	a4,(a0)			; number of lines
@@ -1337,7 +1337,7 @@ mgv_draw_lines_init
 	add.l	#ALIGN_64KB,d0
 	clr.w	d0
 	move.l	cl2_construction2(a3),a0
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,cl2_extension2_entry+cl2_ext2_BLTCPTH+WORD_SIZE(a0) ; playfield read
 	move.w	d0,cl2_extension2_entry+cl2_ext2_BLTDPTH+WORD_SIZE(a0) ; playfield write
 	rts
@@ -1352,7 +1352,7 @@ mgv_fill_extra_playfield
 	ADDF.L	(extra_pf1_plane_width*visible_lines_number*extra_pf1_depth)-2,d0 ; end of playfield
 	move.w	d0,cl2_extension4_entry+cl2_ext4_BLTAPTL+WORD_SIZE(a0) ; source
 	move.w	d0,cl2_extension4_entry+cl2_ext4_BLTDPTL+WORD_SIZE(a0) ; destination
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,cl2_extension4_entry+cl2_ext4_BLTAPTH+WORD_SIZE(a0) ; source
 	move.w	d0,cl2_extension4_entry+cl2_ext4_BLTDPTH+WORD_SIZE(a0) ; destination
 	rts
@@ -1399,7 +1399,7 @@ mgv_cl2_set_copperlist_skip
 	MULUF.W cl2_extension3_size,d1,d2
 	sub.l	d1,d0
 	move.w	d0,cl2_extension2_entry+cl2_ext2_COP2LCL+WORD_SIZE(a0)
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,cl2_extension2_entry+cl2_ext2_COP2LCH+WORD_SIZE(a0)
 	rts
 
@@ -1420,19 +1420,19 @@ colors_fader_cross_skip
 	MOVEF.W cfc_rgb8_colors_number*3,d6 ; RGB counter
 	lea	sine_table,a0
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	MULSF.W cfc_rgb8_fader_radius*2,d0,d1 ; y'=(yr*sin(w))/2^15
-	swap	d0
+	MULSF.W cfc_rgb8_fader_radius*2,d0,d1 ; y'=yr*sin(w)
+	swap	d0			; /2^16
 	ADDF.W	cfc_rgb8_fader_center,d0
 	lea	spr_rgb8_color_table+(cfc_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
 	lea	cfc_rgb8_color_table+(cfc_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
 	move.w	cfc_rgb8_color_table_start(a3),d1
-	MULSF.L 4,d1			; *32
+	MULSF.L 4,d1			; index in colour table
 	lea	(a1,d1.l*8),a1
 	move.w	d0,a5			; decrease/increase blue
 	swap	d0
-	clr.w	d0
+	clr.w	d0			; R80000
 	move.l	d0,a2			; decrease/increase red
-	lsr.l	#8,d0
+	lsr.l	#8,d0			; G800
 	move.l	d0,a4			; decrease/increase green
 	MOVEF.W cfc_rgb8_colors_number-1,d7
 	bsr	cfc_rgb8_fader_loop

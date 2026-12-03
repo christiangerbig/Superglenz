@@ -1369,7 +1369,7 @@ pf1_set_playfield_loop
 	clr.w	d0
 	add.l	d2,d0			; bitplanes offset
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
 	add.l	d3,d2			; next bitplane
 	addq.w	#QUADWORD_SIZE,a0
@@ -1469,7 +1469,7 @@ mgv_prerotation
 	lea	sine_table,a2	
 	move.w	(a2,d0.w*2),d4		; sin(a)
 	MOVEF.W sine_table_length-1,d3
-	add.w	#sine_table_length/4,d0	; + 90°
+	add.w	#sine_table_length/4,d0	; add cos angle
 	swap	d4 			; high word: sin(a)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d4	 	; low word: cos(a)
@@ -1479,7 +1479,7 @@ mgv_prerotation
 	move.w	(a5),d1			; y angle
 	move.w	d1,d0		
 	move.w	(a2,d0.w*2),d5		; sin(b)
-	add.w	#sine_table_length/4,d0 ; + 90°
+	add.w	#sine_table_length/4,d0 ; add cos angle
 	swap	d5 			; high word: sin(b)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d5	 	; low word: cos(b)
@@ -1489,7 +1489,7 @@ mgv_prerotation
 	move.w	(a5),d1			; z angle
 	move.w	d1,d0		
 	move.w	(a2,d0.w*2),d6	;sin(c)
-	add.w	#sine_table_length/4,d0	; + 90°
+	add.w	#sine_table_length/4,d0	; add cos angle
 	swap	d6 			; high word: sin(c)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d6	 	; low word: cos(c)
@@ -1506,12 +1506,12 @@ mgv_prerotation_loop
 	ROTATE_Z_AXIS
 	moveq	#-8,d3			; only values which are a multiple of 8
 	and.b	d3,d0			; clear bits 0..2
-	move.w	d0,(a1)+		; x position
+	move.w	d0,(a1)+		; store x
 	and.b	d3,d1
-	move.w	d1,(a1)+		; y position
+	move.w	d1,(a1)+		; store y
 	and.b	d3,d2
-	move.l	a2,d7			; restore loop counter
-	move.w	d2,(a1)+		; z position
+	move.l	a2,d7			; loop counter
+	move.w	d2,(a1)+		; store z
 	dbf	d7,mgv_prerotation_loop
 	rts
 
@@ -1523,9 +1523,9 @@ mgv_objects_rotation
 	move.w	d1,d0		
 	lea	sine_table,a2	
 	move.w	(a2,d0.w*2),d4		; sin(a)
-	move.w	#sine_table_length/4,a4
-	MOVEF.W sine_table_length-1,d3
-	add.w	a4,d0			; + 90°
+	move.w	#sine_table_length/4,a4	; cos angle
+	MOVEF.W sine_table_length-1,d3	; overflow
+	add.w	a4,d0			; add cos angle
 	swap	d4 			; high word: sin(a)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d4	 	; low word: cos(a)
@@ -1535,7 +1535,7 @@ mgv_objects_rotation
 	move.w	mgv_y_angle(a3),d1
 	move.w	d1,d0		
 	move.w	(a2,d0.w*2),d5		; sin(b)
-	add.w	a4,d0			; + 90°
+	add.w	a4,d0			; add cos angle
 	swap	d5 			; high word: sin(b)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d5	 	; low word: cos(b)
@@ -1545,7 +1545,7 @@ mgv_objects_rotation
 	move.w	mgv_z_angle(a3),d1
 	move.w	d1,d0		
 	move.w	(a2,d0.w*2),d6		; sin(c)
-	add.w	a4,d0			; + 90°
+	add.w	a4,d0			; add cos angle
 	swap	d6 			; high word: sin(c)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d6		; low word: cos(c)
@@ -1693,10 +1693,10 @@ mgv_draw_lines
 	move.l	#((BC0F_SRCA|BC0F_SRCC|BC0F_DEST+NANBC|NABC|ABNC)<<16)|(BLTCON1F_LINE+BLTCON1F_SING),a3 ; minterm line mode
 	MOVEF.W mgv_objects_faces_number-1,d7
 mgv_draw_lines_loop1
-	move.l	(a0)+,a5		; starts table
-	move.w	(a5),d4			; p1 start
-	move.w	WORD_SIZE(a5),d5	; p2 start
-	move.w	LONGWORD_SIZE(a5),d6	; p3 start
+	move.l	(a0)+,a5		; indexes table
+	move.w	(a5),d4			; p1 index
+	move.w	WORD_SIZE(a5),d5	; p2 index
+	move.w	LONGWORD_SIZE(a5),d6	; p3 index
 	swap	d7 			; high word: loop counter
 	movem.w (a1,d5.w*2),d0-d1	; p2(x,y)
 	movem.w (a1,d6.w*2),d2-d3	; p3(x,y)
@@ -1721,8 +1721,8 @@ mgv_draw_lines_loop1
 	lsr.w	#2,d7			; COLOR32/64 -> COLOR00/01
 	beq	mgv_draw_lines_skip3
 mgv_draw_lines_loop2
-	move.w	(a5)+,d0		; p1,p2 starts
-	move.w	(a5),d2
+	move.w	(a5)+,d0		; p1 index
+	move.w	(a5),d2			; p2 index
 	movem.w (a1,d0.w*2),d0-d1	; p1(x,y)
 	movem.w (a1,d2.w*2),d2-d3	; p2(x,y)
 	GET_LINE_PARAMETERS mgv,AREAFILL,COPPERUSE,,mgv_draw_lines_skip2
@@ -1748,8 +1748,8 @@ mgv_draw_lines_loop2
 	beq.s	mgv_draw_lines_skip1
 	add.l	d5,d1			; next bitplane
 mgv_draw_lines_skip1
-	move.w	d0,cl2_ext2_BLTCON1-cl2_ext2_BLTCON0(a6)
-	swap	d0
+	move.w	d0,cl2_ext2_BLTCON1-cl2_ext2_BLTCON0(a6) ; BLTCON1
+	swap	d0			; BLTCON0 bits
 	move.w	d0,(a6)			; BLTCON0
 	MULUF.W 2,d2			; 4*dx
 	move.w	d4,cl2_ext2_BLTBMOD-cl2_ext2_BLTCON0(a6) ;4*dy
@@ -1767,7 +1767,7 @@ mgv_draw_lines_skip1
 mgv_draw_lines_skip2
 	dbf	d6,mgv_draw_lines_loop2
 mgv_draw_lines_skip3
-	swap	d7		 	; low word: loop couner
+	swap	d7		 	; loop couner
 	dbf	d7,mgv_draw_lines_loop1
 	lea	variables+mgv_lines_counter(pc),a0
 	move.w	a4,(a0)			; number of lines
@@ -1780,7 +1780,7 @@ mgv_draw_lines_init
 	add.l	#ALIGN_64KB,d0
 	clr.w	d0
 	move.l	cl2_construction2(a3),a0
-	swap	d0			; High
+	swap	d0			; high address
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTCPTH+WORD_SIZE(a0) ; playfield read
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTDPTH+WORD_SIZE(a0) ; playfield write
 	rts
@@ -1796,7 +1796,7 @@ mgv_fill_playfield1
 	ADDF.L	((pf1_plane_width*visible_lines_number*pf1_depth3)-(pf1_plane_width-(visible_pixels_number/8)))-2,d0 ; end of playfield
 	move.w	d0,cl2_extension3_entry+cl2_ext3_BLTAPTL+WORD_SIZE(a0) ; source
 	move.w	d0,cl2_extension3_entry+cl2_ext3_BLTDPTL+WORD_SIZE(a0) ; destination
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,cl2_extension3_entry+cl2_ext3_BLTAPTH+WORD_SIZE(a0) ; source
 	move.w	d0,cl2_extension3_entry+cl2_ext3_BLTDPTH+WORD_SIZE(a0) ; destination
 	rts
@@ -1818,7 +1818,7 @@ mgv_cl2_set_copperlist_skip
 	MULUF.W cl2_extension2_size,d1,d2
 	sub.l	d1,d0
 	move.w	d0,cl2_extension1_entry+cl2_ext1_COP2LCL+WORD_SIZE(a0)
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,cl2_extension1_entry+cl2_ext1_COP2LCH+WORD_SIZE(a0)
 	rts
 
@@ -1828,7 +1828,7 @@ scroll_pf_bottom_in
 	tst.w	spbi_active(a3)
 	bne.s	scroll_pf_bottom_in_quit
 	move.w	spbi_y_angle(a3),d2
-	cmp.w	#sine_table_length/4,d2 ; 90° ?
+	cmp.w	#sine_table_length/4,d2 ; overflow ?
 	ble.s	scroll_pf_bottom_in_skip
 	move.w	#FALSE,spbi_active(a3)
 	bra.s	scroll_pf_bottom_in_quit
@@ -1836,8 +1836,8 @@ scroll_pf_bottom_in
 scroll_pf_bottom_in_skip
 	lea	sine_table,a0
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	muls.w	#spb_y_radius*2,d0	; y' = (sin(w)*yr)/2^15
-	swap	d0
+	muls.w	#spb_y_radius*2,d0	; y' = yr*sin(w)
+	swap	d0			; /2^16
 	add.w	#spb_y_center,d0	; y' + y center
 	addq.w	#spbi_y_angle_speed,d2
 	move.w	d2,spbi_y_angle(a3) 
@@ -1852,7 +1852,7 @@ scroll_pf_bottom_out
 	tst.w	spbo_active(a3)
 	bne.s	scroll_pf_bottom_out_quit
 	move.w	spbo_y_angle(a3),d2
-	cmp.w	#sine_table_length/2,d2	; 180° ?
+	cmp.w	#sine_table_length/2,d2	; overflow ?
 	ble.s	scroll_pf_bottom_out_skip
 	move.w	#FALSE,spbo_active(a3)
 	bra.s	scroll_pf_bottom_out_quit
@@ -1860,8 +1860,8 @@ scroll_pf_bottom_out
 scroll_pf_bottom_out_skip
 	lea	sine_table,a0
 	move.w	(a0,d2.w*2),d0		; cos(w)
-	muls.w	#spb_y_radius*2,d0	; y' = (cos(w)*yr)/2^15
-	swap	d0
+	muls.w	#spb_y_radius*2,d0	; y' = yr*cos(w)
+	swap	d0			; /2^16
 	add.w	#spb_y_center,d0	; y' + y center
 	addq.w	#spbo_y_angle_speed,d2
 	move.w	d2,spbo_y_angle(a3) 

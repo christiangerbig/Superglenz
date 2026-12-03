@@ -902,15 +902,15 @@ hf_dim_colors_loop1
 	moveq	#hf_colorbanks_number,d5
 	sub.b	d3,d5			; invert brightness
 	move.l	#color00_bits,d0
-	swap	d0			; R8
+	swap	d0			; R80000
 	mulu.w	d5,d0			; dim red
 	divu.w	d4,d0
 	move.l	#color00_bits,d1
-	lsr.w	#8,d1			; G8
+	lsr.w	#8,d1			; 00G800
 	mulu.w	d5,d1			; dim green
 	divu.w	d4,d1
 	move.l	#color00_bits,d2
-	and.l	#$0000ff,d2
+	and.l	#$0000ff,d2		; 0000B8
 	mulu.w	d5,d2			; dim blue
 	divu.w	d4,d2
 	swap	d0			; R80000
@@ -1023,21 +1023,21 @@ cl1_init_branches_pointers1
 	ADDF.L	cl1_extension1_entry+cl1_ext1_subextension1_entry+cl1_subextension1_size,d1
 	move.l	#1<<24,d2		; next rasterline
 	move.l	cl2_display(a3),d4
-	swap	d4
+	swap	d4			; high address
 	move.w	#COP2LCH,(a0)+
 	moveq	#cl1_subextension1_size,d3
 	move.w	d4,(a0)+
-	swap	d4		
+	swap	d4			; low address
 	move.w	#COP2LCL,(a0)+
 	move.w	d4,(a0)+
 	MOVEF.W cl1_display_y_size1-1,d7
 cl1_init_branches_pointers1_loop
 	move.l	d0,(a0)+		; CWAIT
-	swap	d1
+	swap	d1			; high address
 	move.w	#COP1LCH,(a0)+
 	add.l	d2,d0			; next rasterline
 	move.w	d1,(a0)+
-	swap	d1		
+	swap	d1			; low address
 	move.w	#COP1LCL,(a0)+
 	move.w	d1,(a0)+
 	add.l	d3,d1			; increase jump in cl1
@@ -1053,21 +1053,21 @@ cl1_init_branches_pointers2
 	move.l	#1<<24,d2		; next rasterline
 	move.l	cl2_display(a3),d4
 	ADDF.L	cl2_extension2_entry,d4
-	swap	d4
+	swap	d4			; high address
 	move.w	#COP2LCH,(a0)+
 	moveq	#cl1_subextension1_size,d3
 	move.w	d4,(a0)+
-	swap	d4		
+	swap	d4			; low address
 	move.w	#COP2LCL,(a0)+
 	move.w	d4,(a0)+
 	MOVEF.W cl1_display_y_size2-1,d7
 cl1_init_branches_pointers2_loop
 	move.l	d0,(a0)+		; CWAIT
-	swap	d1
+	swap	d1			; high address
 	move.w	#COP1LCH,(a0)+
 	add.l	d2,d0			; next rasterline
 	move.w	d1,(a0)+
-	swap	d1		
+	swap	d1			; low address
 	move.w	#COP1LCL,(a0)+
 	move.w	d1,(a0)+
 	add.l	d3,d1			; increase jump in cl1
@@ -1078,10 +1078,10 @@ cl1_init_branches_pointers2_loop
 	CNOP 0,4
 cl1_reset_pointer
 	move.l	cl1_display(a3),d0
-	swap	d0
+	swap	d0			; high address
 	move.w	#COP1LCH,(a0)+
 	move.w	d0,(a0)+
-	swap	d0		
+	swap	d0			; low address
 	move.w	#COP1LCL,(a0)+
 	move.w	d0,(a0)+
 	rts
@@ -1212,18 +1212,18 @@ gv_rotation
 	lea	sine_table(pc),a2	
 	move.w	(a2,d0.w*2),d5		; sin(b)
 	IFEQ sine_table_length-512
-		MOVEF.W sine_table_length-1,d3
+		MOVEF.W sine_table_length-1,d3 ; overflow
 	ELSE
-		MOVEF.W sine_table_length,d3
+		MOVEF.W sine_table_length,d3 ; overflow
 	ENDC
-	add.w	#sine_table_length/4,d0 ; + 90°
+	add.w	#sine_table_length/4,d0 ; add cos angle
 	swap	d5			; high word: sin(b)
 	IFEQ sine_table_length-512
 		and.w	d3,d0		; remove overflow
 	ELSE
-		cmp.w	d3,d0		; 360° ?
+		cmp.w	d3,d0		; overflow ?
 		blt.s	gv_rotation_skip1
-		sub.w	d3,d0		; restart
+		sub.w	d3,d0		; reset angle
 gv_rotation_skip1
 	ENDC
 	move.w	(a2,d0.w*2),d5	 	; low word: cos(b)
@@ -1231,9 +1231,9 @@ gv_rotation_skip1
 	IFEQ sine_table_length-512
 		and.w	d3,d1		; remove overflow
 	ELSE
-		cmp.w	d3,d1		; 360° ?
+		cmp.w	d3,d1		; overflow ?
 		blt.s	gv_rotation_skip2
-		sub.w	d3,d1		; restart
+		sub.w	d3,d1		; reset angle
 gv_rotation_skip2
 	ENDC
 	move.w	d1,gv_y_angle(a3) 
@@ -1276,11 +1276,11 @@ gv_draw_lines
 	move.w	#pf1_plane_width,a4
 	moveq	#gv_object_faces_number-1,d7
 gv_draw_lines_loop1
-	move.l	(a0)+,a5		; p starts
-	swap	d7			; save faces counter
-	move.w	(a5),d4			; p1 start
-	move.w	WORD_SIZE(a5),d5	; p2 start
-	move.w	LONGWORD_SIZE(a5),d6	; p3 start
+	move.l	(a0)+,a5		; indexes table
+	swap	d7			; high word: loop counter
+	move.w	(a5),d4			; p1 index
+	move.w	WORD_SIZE(a5),d5	; p2 index
+	move.w	LONGWORD_SIZE(a5),d6	; p3 index
 	movem.w (a1,d5.w*2),d0-d1	; p2(x,y)
 	movem.w (a1,d6.w*2),d2-d3	; p3(x,y)
 	sub.w	d0,d2			; xv = xp3-xp2
@@ -1296,8 +1296,8 @@ gv_draw_lines_loop1
 	lsr.w	#2,d7			; COLOR02/04 -> COLOR00/01
 	beq	gv_draw_lines_skip3
 gv_draw_lines_loop2
-	move.w	(a5)+,d0		; p1,p2 starts
-	move.w	(a5),d2
+	move.w	(a5)+,d0		; p1 index
+	move.w	(a5),d2			; p2 index
 	movem.w (a1,d0.w*2),d0-d1	; p1(x,y)
 	movem.w (a1,d2.w*2),d2-d3	; p2(x,y)
 	GET_LINE_PARAMETERS gv,AREAFILL,,,gv_draw_lines_skip2
@@ -1320,7 +1320,7 @@ gv_draw_lines_skip1
 gv_draw_lines_skip2
 	dbf	d6,gv_draw_lines_loop2
 gv_draw_lines_skip3
-	swap	d7			; face counter
+	swap	d7			; loop counter
 	dbf	d7,gv_draw_lines_loop1
 	movem.l (a7)+,a3-a5
 	rts
@@ -1358,7 +1358,7 @@ scroll_pf_bottom_in
 	tst.w	spbi_active(a3)
 	bne.s	scroll_pf_bottom_in_quit
 	move.w	spbi_y_angle(a3),d2
-	cmp.w	#sine_table_length/4,d2 ; 90° ?
+	cmp.w	#sine_table_length/4,d2 ; overflow ?
 	ble.s	scroll_pf_bottom_in_skip
 	move.w	#FALSE,spbi_active(a3)
 	bra.s	scroll_pf_bottom_in_quit
@@ -1366,8 +1366,8 @@ scroll_pf_bottom_in
 scroll_pf_bottom_in_skip
 	lea	sine_table(pc),a0	
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	muls.w	#spb_y_radius*2,d0	; y' = (sin(w)*yr)/2^15
-	swap	d0
+	muls.w	#spb_y_radius*2,d0	; y' = yr*sin(w)
+	swap	d0			; /2^16
 	add.w	#spb_y_center,d0	; y' + y center
 	addq.w	#spbi_y_angle_speed,d2
 	move.w	d2,spbi_y_angle(a3) 
@@ -1382,7 +1382,7 @@ scroll_pf_bottom_out
 	tst.w	spbo_active(a3)
 	bne.s	scroll_pf_bottom_out_quit
 	move.w	spbo_y_angle(a3),d2
-	cmp.w	#sine_table_length/2,d2	; 180° ?
+	cmp.w	#sine_table_length/2,d2	; overflow ?
 	ble.s	scroll_pf_bottom_out_skip
 	move.w	#FALSE,spbo_active(a3)
 	clr.w	stop_fx_active(a3)
@@ -1391,8 +1391,8 @@ scroll_pf_bottom_out
 scroll_pf_bottom_out_skip
 	lea	sine_table(pc),a0	
 	move.w	(a0,d2.w*2),d0		; cos(w)
-	muls.w	#spb_y_radius*2,d0	; y' = (cos(w)*yr)/2^15
-	swap	d0
+	muls.w	#spb_y_radius*2,d0	; y' = yr*cos(w)
+	swap	d0			; /2^16
 	add.w	#spb_y_center,d0	; y' + y center
 	add.w	#spbo_y_angle_speed,d2
 	move.w	d2,spbo_y_angle(a3) 
