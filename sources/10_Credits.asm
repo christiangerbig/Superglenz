@@ -1270,10 +1270,10 @@ mgv_draw_lines
 	move.l	#((BC0F_SRCA|BC0F_SRCC|BC0F_DEST+NANBC|NABC|ABNC)<<16)|(BLTCON1F_LINE+BLTCON1F_SING),a3 ; mintern line mode
 	MOVEF.W mgv_object_faces_number-1,d7
 mgv_draw_lines_loop1
-	move.l	(a0)+,a5		; starts table
-	move.w	(a5),d4			; p1 start
-	move.w	WORD_SIZE(a5),d5	; p2 start
-	move.w	LONGWORD_SIZE(a5),d6	; p3 start
+	move.l	(a0)+,a5		; index table
+	move.w	(a5),d4			; p1 index
+	move.w	WORD_SIZE(a5),d5	; p2 index
+	move.w	LONGWORD_SIZE(a5),d6	; p3 index
 	swap	d7 			; high word: loop counter
 	movem.w (a1,d5.w*2),d0-d1	; p2(x,y)
 	movem.w (a1,d6.w*2),d2-d3	; p3(x,y)
@@ -1290,7 +1290,7 @@ mgv_draw_lines_loop1
 	lsr.w	#2,d7			; COLOR02/04 -> COLOR00/01
 	beq	mgv_draw_lines_skip3
 mgv_draw_lines_loop2
-	move.w	(a5)+,d0		; p1,p2 starts
+	move.w	(a5)+,d0		; p1,p2 index
 	move.w	(a5),d2
 	movem.w (a1,d0.w*2),d0-d1	; xp1,xp2
 	movem.w (a1,d2.w*2),d2-d3	; yp1,yp2

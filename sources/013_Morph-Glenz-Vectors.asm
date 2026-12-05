@@ -985,7 +985,7 @@ mgv_draw_lines
 	move.l	#((BC0F_SRCA|BC0F_SRCC|BC0F_DEST+NANBC|NABC|ABNC)<<16)|(BLTCON1F_LINE+BLTCON1F_SING),a3 ;Minterm Linien
 	MOVEF.W mgv_object_faces_number-1,d7
 mgv_draw_lines_loop1
-	move.l	(a0)+,a5		; indexes table
+	move.l	(a0)+,a5		; index table
 	move.w	(a5),d4			; p1 index
 	move.w	WORD_SIZE(a5),d5	; p2 index
 	move.w	LONGWORD_SIZE(a5),d6	; p3 index

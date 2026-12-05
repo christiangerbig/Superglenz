@@ -978,7 +978,7 @@ mgv_draw_lines
 	MOVEF.W mgv_object_faces_number-1,d7
 mgv_draw_lines_loop1
 ; calculate z of vektors N
-	move.l	(a0)+,a5		; indexes table
+	move.l	(a0)+,a5		; index table
 	move.w	(a5),d4			; p1 index
 	move.w	WORD_SIZE(a5),d5	; p2 index
 	move.w	LONGWORD_SIZE(a5),d6	; p3 index
