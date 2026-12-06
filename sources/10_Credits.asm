@@ -1436,7 +1436,7 @@ colors_fader_cross_skip
 	move.l	d0,a4			; decrease/increase green
 	MOVEF.W cfc_rgb8_colors_number-1,d7
 	bsr	cfc_rgb8_fader_loop
-	move.w	d6,cfc_rgb8_colors_counter(a3) ; cross fading finished ?
+	move.w	d6,cfc_rgb8_colors_counter(a3) ; cross fader finished ?
 	bne.s	colors_fader_cross_quit
 	move.w	#FALSE,cfc_rgb8_active(a3)
 colors_fader_cross_quit

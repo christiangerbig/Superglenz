@@ -633,15 +633,9 @@ sprite_fader_in_skip
 	ADDF.W	sprfi_rgb8_fader_center,d0
 	lea	spr_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
 	lea	sprfi_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
-	move.w	d0,a5			; decrease/increase blue
-	swap	d0
-	clr.w	d0
-	move.l	d0,a2			; decrease/increase red
-	lsr.l	#8,d0
-	move.l	d0,a4			; decrease/increase green
 	MOVEF.W sprf_rgb8_colors_number-1,d7
-	bsr	sprf_rgb8_fader_loop
-	move.w	d6,sprf_rgb8_colors_counter(a3) ; fading-in finished ?
+	bsr	sprf_rgb8_fader
+	move.w	d0,sprf_rgb8_colors_counter(a3) ; fader finished ?
 	bne.s	sprite_fader_in_quit
 	move.w	#FALSE,sprfi_rgb8_active(a3)
 sprite_fader_in_quit
@@ -670,15 +664,9 @@ sprite_fader_out_skip
 	ADDF.W	sprfo_rgb8_fader_center,d0
 	lea	spr_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
 	lea	sprfo_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
-	move.w	d0,a5			; decrease/increase blue
-	swap	d0
-	clr.w	d0
-	move.l	d0,a2			; decrease/increase red
-	lsr.l	#8,d0
-	move.l	d0,a4			; decrease/increase green
 	MOVEF.W sprf_rgb8_colors_number-1,d7
-	bsr	sprf_rgb8_fader_loop
-	move.w	d6,sprf_rgb8_colors_counter(a3) ; fading-in finished ?
+	bsr	sprf_rgb8_fader
+	move.w	d0,sprf_rgb8_colors_counter(a3) ; fader finished ?
 	bne.s	sprite_fader_out_quit
 	move.w	#FALSE,sprfo_rgb8_active(a3)
 sprite_fader_out_quit
