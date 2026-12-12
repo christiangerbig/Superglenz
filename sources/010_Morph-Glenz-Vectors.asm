@@ -11,7 +11,7 @@
 ; Copper waits for the blitter
 ; CPU clears the whole playfield
 ; Beam position timing
-; 64 kB playfield alignment
+; 64 KB playfield alignment
 
 
 	MC68040
@@ -712,7 +712,7 @@ pf1_set_playfield
 	moveq	#pf1_depth3-1,d7
 pf1_set_playfield_loop
 	move.l	(a1)+,d0
-	add.l	d1,d0			; 64 kB alignment
+	add.l	d1,d0			; 64 KB alignment
 	clr.w	d0
 	add.l	d2,d0			; bitplanes offset
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL

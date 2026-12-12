@@ -7,7 +7,7 @@
 ; Code optimized for O.M.A. 2.0 Assembler
 
 
-; 64 kB aligned extra playfield
+; 64 KB aligned extra playfield
 
 
 	MC68040
@@ -1474,22 +1474,22 @@ cfc_rgb8_copy_color_table_loop
 	move.l	(a0)+,d0		; RGB8
 	move.l	d0,d2		
 	RGB8_TO_RGB4_HIGH d0,d1,d3
-	move.w	d0,(a1)			; color high
+	move.w	d0,(a1)			; colour high
 	IFNE cl1_size1
-		move.w	d0,(a2)		; color high
+		move.w	d0,(a2)		; colour high
 	ENDC
 	IFNE cl1_size2
-		move.w	d0,(a4)		; color high
+		move.w	d0,(a4)		; colour high
 	ENDC
 	RGB8_TO_RGB4_LOW d2,d1,d3
-	move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a1) ; color low
+	move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a1) ; colour low
 	addq.w	#LONGWORD_SIZE,a1	; next color register
 	IFNE cl1_size1
-		move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a2) ; color low
+		move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a2) ; colour low
 		addq.w	#LONGWORD_SIZE,a2 ; next color register
 	ENDC
 	IFNE cl1_size2
-		move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a4) ; color low
+		move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a4) ; colour low
 		addq.w	#LONGWORD_SIZE,a4 ; next color register
 	ENDC
 	IFGT cfc_rgb8_colors_number-32
