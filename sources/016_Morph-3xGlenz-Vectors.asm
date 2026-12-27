@@ -24,6 +24,7 @@
 	XREF v_bplcon4_bits
 	XREF v_fmode_bits
 	XREF color00_bits
+	XREF init_display_window
 	XREF mouse_handler
 	XREF sine_table
 
@@ -694,7 +695,7 @@ init_main
 		bsr	mgv_init_start_shape
 	ENDC
 	bsr	mgv_init_color_table
-	bsr	spb_init_display_window
+	jsr	init_display_window
 	bsr	cl2_init_copperlist
 	rts
 
@@ -705,18 +706,18 @@ mgv_init_objects_info
 	lea	mgv_objects_info+object_info_edges(pc),a0
 	lea	mgv_objects_edges(pc),a1
 	move.w	#object_info_size,a2
-	moveq	#mgv_object1_faces_number-1,d7
+	MOVEF.W	mgv_object1_faces_number-1,d7
 	bsr.s	mgv_init_objects_info_loop
-	moveq	#mgv_object2_faces_number-1,d7
+	MOVEF.W	mgv_object2_faces_number-1,d7
 	bsr.s	mgv_init_objects_info_loop
-	moveq	#mgv_object3_faces_number-1,d7
+	MOVEF.W	mgv_object3_faces_number-1,d7
 	bsr.s	mgv_init_objects_info_loop
 	rts
 
 ; Input
 ; d7.w	Number of faces
-; a0.l	Pointer structure object info
-; a1.l	Pointer structure object edges
+; a0.l	Object info structure
+; a1.l	Object edges table
 ; Result
 ; no return value
 	CNOP 0,4
@@ -841,24 +842,24 @@ mgv_init_start_shape
 
 	CNOP 0,4
 mgv_init_color_table
-	lea	pf1_rgb8_color_table(pc),a0
-	lea	mgv_rgb8_color_table(pc),a1
-; pure colors 1st glenz
+	lea	pf1_color_table(pc),a0
+	lea	mgv_color_table(pc),a1
+; pure colours 1st glenz
 	move.l	(a1)+,QUADWORD_SIZE(a0) ; COLOR02
 	move.l	(a1)+,3*LONGWORD_SIZE(a0) ; COLOR03
 	move.l	(a1)+,4*LONGWORD_SIZE(a0) ; COLOR04
 	move.l	(a1)+,5*LONGWORD_SIZE(a0) ; COLOR05
-; pure colors 2nd glenz
+; pure colours 2nd glenz
 	move.l	(a1)+,8*LONGWORD_SIZE(a0) ; COLOR08
 	move.l	(a1)+,9*LONGWORD_SIZE(a0) ; COLOR09
 	move.l	(a1)+,16*LONGWORD_SIZE(a0) ; COLOR16
 	move.l	(a1)+,17*LONGWORD_SIZE(a0) ; COLOR17
-; pure colors 3rd glenz
+; pure colours 3rd glenz
 	move.l	(a1)+,32*LONGWORD_SIZE(a0) ; COLOR32
 	move.l	(a1)+,33*LONGWORD_SIZE(a0) ; COLOR33
 	move.l	(a1)+,64*LONGWORD_SIZE(a0) ; COLOR64
 	move.l	(a1),65*LONGWORD_SIZE(a0) ; COLOR65
-; Mixed colors 1st and 2nd glenz
+; Mixed colours 1st and 2nd glenz
 	moveq	#2,d6			; COLOR02
 	moveq	#8,d7			; COLOR08
 	bsr	mgv_get_colorvalues_average
@@ -911,7 +912,7 @@ mgv_init_color_table
 	moveq	#16,d6			; COLOR16
 	moveq	#14,d7			; COLOR14
 	bsr	mgv_get_colorvalues_average
-; Mixed colors 1st and 3rd glenz
+; Mixed colours 1st and 3rd glenz
 	moveq	#2,d6			; COLOR02
 	moveq	#32,d7			; COLOR32
 	bsr	mgv_get_colorvalues_average
@@ -942,7 +943,7 @@ mgv_init_color_table
 	moveq	#5,d6			; COLOR05
 	moveq	#65,d7			; COLOR65
 	bsr	mgv_get_colorvalues_average
-; Mixes colors 2nd and 3rd glenz
+; Mixes colours 2nd and 3rd glenz
 	moveq	#08,d6			; COLOR08
 	moveq	#32,d7			; COLOR32
 	bsr	mgv_get_colorvalues_average
@@ -976,7 +977,7 @@ mgv_init_color_table
 	moveq	#17,d6			; COLOR17
 	moveq	#65,d7			; COLOR65
 	bsr	mgv_get_colorvalues_average
-; Mixed colors 1st, 2nd and 3rd glenz
+; Mixed colours 1st, 2nd and 3rd glenz
 	moveq	#32,d6			; COLOR32
 	moveq	#10,d7			; COLOR10
 	bsr	mgv_get_colorvalues_average
@@ -1166,22 +1167,22 @@ mgv_init_color_table
 ; Input
 ; d6.w	1st source colour number
 ; d7.w	2nd source colour number
-; a0.l	Pointer table RGB8 colours
+; a0.l	RGB8 colour table
 	CNOP 0,4
 mgv_get_colorvalues_average
 ; Result
 	moveq	#0,d0
-	move.b	BYTE_SIZE(a0,d6.w*4),d0	; 1st source color red
+	move.b	BYTE_SIZE(a0,d6.w*4),d0	; 1st source colour red
 	moveq	#0,d1
-	move.b	WORD_SIZE(a0,d6.w*4),d1	; 1st source color green
+	move.b	WORD_SIZE(a0,d6.w*4),d1	; 1st source colour green
 	moveq	#0,d2
-	move.b	3(a0,d6.w*4),d2		; 1st source color blue
+	move.b	3(a0,d6.w*4),d2		; 1st source colour blue
 	moveq	#0,d3
-	move.b	BYTE_SIZE(a0,d7.w*4),d3	; 2nd source color red
+	move.b	BYTE_SIZE(a0,d7.w*4),d3	; 2nd source colour red
 	moveq	#0,d4
-	move.b	WORD_SIZE(a0,d7.w*4),d4	; 2nd source color green
+	move.b	WORD_SIZE(a0,d7.w*4),d4	; 2nd source colour green
 	moveq	#0,d5
-	move.b	3(a0,d7.w*4),d5		; 2nd source color blue
+	move.b	3(a0,d7.w*4),d5		; 2nd source colour blue
 	add.w	d7,d6
 	add.w	d3,d0
 	lsr.w	#1,d0
@@ -1196,14 +1197,6 @@ mgv_get_colorvalues_average
 
 
 	CNOP 0,4
-spb_init_display_window
-	move.w	#diwstrt_bits,DIWSTRT-DMACONR(a6)
-	move.w	#diwstop_bits,DIWSTOP-DMACONR(a6)
-	move.w	#diwhigh_bits,DIWHIGH-DMACONR(a6) ; OS3.x LoadView() sets DIWHIGH = $0000 setzt -> display glitches
-	rts
-
-
-	CNOP 0,4
 cl2_init_copperlist
 	move.l	cl2_construction2(a3),a0
 	bsr.s	cl2_init_playfield_props
@@ -1214,7 +1207,7 @@ cl2_init_copperlist
 	bsr	cl2_init_fill_blit
 	COP_LISTEND
 	move.l	a0,cl_end(a3)
-	bsr	get_wrapper_view_values
+	bsr	cl2_init_view_values
 	bsr	cl2_set_plane_pointers
 	bsr	cl2_copy_copperlist
 
@@ -1231,7 +1224,7 @@ cl2_init_copperlist
 
 	CNOP 0,4
 cl2_init_colors
-	COP_LOAD_COLORMAP_HIGH COLOR00,32,pf1_rgb8_color_table
+	COP_LOAD_COLORMAP_HIGH COLOR00,32,pf1_color_table
 	COP_SELECT_COLOR_HIGH_BANK 1,v_bplcon3_bits1
 	COP_LOAD_COLORMAP_HIGH COLOR00,32
 	COP_SELECT_COLOR_HIGH_BANK 2,v_bplcon3_bits1
@@ -1240,7 +1233,7 @@ cl2_init_colors
 	COP_LOAD_COLORMAP_HIGH COLOR00,32
 
 	COP_SELECT_COLOR_LOW_BANK 0,v_bplcon3_bits2
-	COP_LOAD_COLORMAP_LOW COLOR00,32,pf1_rgb8_color_table
+	COP_LOAD_COLORMAP_LOW COLOR00,32,pf1_color_table
 	COP_SELECT_COLOR_LOW_BANK 1,v_bplcon3_bits2
 	COP_LOAD_COLORMAP_LOW COLOR00,32
 	COP_SELECT_COLOR_LOW_BANK 2,v_bplcon3_bits2
@@ -1297,7 +1290,7 @@ cl2_init_fill_blit
 	rts
 
 	CNOP 0,4
-get_wrapper_view_values
+cl2_init_view_values
 	move.l	cl2_construction2(a3),a0
 	or.w	#v_bplcon0_bits,cl2_BPLCON0+WORD_SIZE(a0)
 	or.w	#v_bplcon3_bits1,cl2_BPLCON3_colormap_high+WORD_SIZE(a0)
@@ -1358,11 +1351,11 @@ beam_routines_exit
 pf1_set_playfield
 	move.l	#ALIGN_64KB,d1
 	moveq	#0,d2
-	moveq	#pf1_plane_width,d3
+	MOVEF.W	pf1_plane_width,d3
 	move.l	cl2_display(a3),a0
 	ADDF.W	cl2_BPL1PTH+WORD_SIZE,a0
 	move.l	pf1_display(a3),a1
-	moveq	#pf1_depth3-1,d7
+	MOVEF.W	pf1_depth3-1,d7
 pf1_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0			; 64 KB alignment
@@ -1371,12 +1364,13 @@ pf1_set_playfield_loop
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
 	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
-	add.l	d3,d2			; next bitplane
-	addq.w	#QUADWORD_SIZE,a0
+	add.l	d3,d2			; next bitplane offset
+	addq.w	#QUADWORD_SIZE,a0	; next bitplane pointer
 	dbf	d7,pf1_set_playfield_loop
 	rts
 
 
+; Morph-Glenz-Vectors
 	CNOP 0,4
 mgv_clear_playfield1
 	movem.l a3-a6,-(a7)
@@ -1416,7 +1410,6 @@ mgv_clear_playfield1_loop
 	movem.l (a7)+,a3-a6
 	rts
 
-
 	CNOP 0,4
 mgv_prerotation_objects
 	movem.l a4-a6,-(a7)
@@ -1433,33 +1426,32 @@ mgv_prerotation_objects
 	lea	mgv_object1_coordinates(pc),a1
 	lea	mgv_object1_x_prerotation_angle(a3),a5
 	lea	mgv_object1_x_prerotation_speed(a3),a6
-	moveq	#mgv_object1_edge_points_number-1,d7
+	MOVEF.W	mgv_object1_edge_points_number-1,d7
 	bsr.s	mgv_prerotation
 ; Object 2
 	move.l	(a4)+,a0		; object coordinates table
 	lea	mgv_object2_coordinates(pc),a1
 	lea	mgv_object2_x_prerotation_angle(a3),a5
 	lea	mgv_object2_x_prerotation_speed(a3),a6
-	moveq	#mgv_object2_edge_points_number-1,d7
+	MOVEF.W	mgv_object2_edge_points_number-1,d7
 	bsr.s	mgv_prerotation
 ; Object 3
 	move.l	(a4),a0			; object coordinates table
 	lea	mgv_object3_coordinates(pc),a1
 	lea	mgv_object3_x_prerotation_angle(a3),a5
 	lea	mgv_object3_x_prerotation_speed(a3),a6
-	moveq	#mgv_object3_edge_points_number-1,d7
+	MOVEF.W	mgv_object3_edge_points_number-1,d7
 	bsr.s	mgv_prerotation
 mgv_prerotation_objects_quit
 	movem.l (a7)+,a4-a6
 	rts
 
-
 ; Input
 ; d7.w	Number of points
-; a0.l	Pointer table object x,y,z coordinates
-; a1.l	Pointer table destination x,y,z coordinates after rotation
-; a5.l	Pointer variable x angle
-; a6.l	Pointer variable x speed
+; a0.l	Object x,y,z coordinates table
+; a1.l	Destination x,y,z coordinates after rotation table
+; a5.l	Variable x angle
+; a6.l	Variable x speed
 ; Result
 ; no return value
 	CNOP 0,4
@@ -1506,15 +1498,14 @@ mgv_prerotation_loop
 	ROTATE_Z_AXIS
 	moveq	#-8,d3			; only values which are a multiple of 8
 	and.b	d3,d0			; clear bits 0..2
-	move.w	d0,(a1)+		; store x
+	move.w	d0,(a1)+		; new x
 	and.b	d3,d1
-	move.w	d1,(a1)+		; store y
+	move.w	d1,(a1)+		; new y
 	and.b	d3,d2
 	move.l	a2,d7			; loop counter
-	move.w	d2,(a1)+		; store z
+	move.w	d2,(a1)+		; new z
 	dbf	d7,mgv_prerotation_loop
 	rts
-
 
 	CNOP 0,4
 mgv_objects_rotation
@@ -1555,19 +1546,18 @@ mgv_objects_rotation
 ; Object 1
 	lea	mgv_object1_coordinates(pc),a0
 	lea	mgv_xy_coordinates(pc),a1
-	moveq	#mgv_object1_edge_points_number-1,d7
+	MOVEF.W	mgv_object1_edge_points_number-1,d7
 	bsr.s	mgv_rotation
 ; Object 2
 	lea	mgv_object2_coordinates(pc),a0
-	moveq	#mgv_object2_edge_points_number-1,d7
+	MOVEF.W	mgv_object2_edge_points_number-1,d7
 	bsr.s	mgv_rotation
 ; Object 3
 	lea	mgv_object3_coordinates(pc),a0
-	moveq	#mgv_object3_edge_points_number-1,d7
+	MOVEF.W	mgv_object3_edge_points_number-1,d7
 	bsr.s	mgv_rotation
 	movem.l (a7)+,a4-a5
 	rts
-
 
 	CNOP 0,4
 mgv_rotation
@@ -1595,13 +1585,12 @@ mgv_rotation_loop
 	dbf	d7,mgv_rotation_loop
 	rts
 
-
 	CNOP 0,4
 mgv_morph_objects
 	tst.w	mgv_morph_active(a3)
 	bne	mgv_morph_objects_quit
 	move.w	mgv_morph_shapes_table_start(a3),d1
-	cmp.w	#mgv_morph_shapes_number,d1 ; end of table ?
+	cmp.w	#mgv_morph_shapes_number,d1 ; overflow ?
 	beq	mgv_morph_objects_skip2
 	moveq	#0,d3
 	move.w	d1,d3			; start
@@ -1619,7 +1608,7 @@ mgv_morph_objects
 	bsr.s	mgv_morph_objects_loop
 	lea	mgv_object3_coordinates(pc),a0
 	move.l	(a2)+,a1		; morph shapes table
-	moveq	#(mgv_object3_edge_points_number*3)-1,d7
+	MOVEF.W	(mgv_object3_edge_points_number*3)-1,d7
 	bsr.s	mgv_morph_objects_loop
 	tst.w	d2			; morphing finished ?
 	bne.s	mgv_morph_objects_quit
@@ -1652,8 +1641,8 @@ mgv_morph_objects_quit
 
 ; Input
 ; d7.w	Number of coordinates
-; a0.l	Pointer table current x,y,z coordinates
-; a1.l	Pointer table destination x,y,z coordinates
+; a0.l	Current x,y,z coordinates table
+; a1.l	Destination x,y,z coordinates table
 ; Result
 ; no return value
 	CNOP 0,4
@@ -1674,7 +1663,6 @@ mgv_morph_objects_skip5
 	addq.w	#WORD_SIZE,a0		; next coordinate
 	dbf	d7,mgv_morph_objects_loop
 	rts
-
 
 	CNOP 0,4
 mgv_draw_lines
@@ -1730,7 +1718,7 @@ mgv_draw_lines_loop2
 	add.l	a2,d1			; add playfield address
 	cmp.w	#1,d7			; bitplane 1 ?
 	beq.s	mgv_draw_lines_skip1
-	moveq	#pf1_plane_width,d5
+	MOVEF.W	pf1_plane_width,d5
 	add.l	d5,d1			; next bitplane
 	cmp.w	#2,d7			; bitplane 2 ?
 	beq.s	mgv_draw_lines_skip1
@@ -1785,7 +1773,6 @@ mgv_draw_lines_init
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTDPTH+WORD_SIZE(a0) ; playfield write
 	rts
 
-
 	CNOP 0,4
 mgv_fill_playfield1
 	move.l	pf1_construction1(a3),a0
@@ -1801,7 +1788,6 @@ mgv_fill_playfield1
 	move.w	d0,cl2_extension3_entry+cl2_ext3_BLTDPTH+WORD_SIZE(a0) ; destination
 	rts
 
-
 	CNOP 0,4
 mgv_cl2_set_copperlist
 	move.l	cl2_construction2(a3),a0 
@@ -1809,20 +1795,15 @@ mgv_cl2_set_copperlist
 	ADDF.L	cl2_extension3_entry,d0
 	moveq	#0,d1
 	move.w	mgv_lines_counter(a3),d1
-	IFEQ mgv_count_lines_enabled
-		cmp.w	$1a0000,d1
-		blt.s	mgv_cl2_set_copperlist_skip
-		move.w	d1,$1a0000
-mgv_cl2_set_copperlist_skip
-	ENDC
 	MULUF.W cl2_extension2_size,d1,d2
-	sub.l	d1,d0
+	sub.l	d1,d0			; last blit in cl
 	move.w	d0,cl2_extension1_entry+cl2_ext1_COP2LCL+WORD_SIZE(a0)
 	swap	d0			; high address
 	move.w	d0,cl2_extension1_entry+cl2_ext1_COP2LCH+WORD_SIZE(a0)
 	rts
 
 
+; Scroll-Playfield-Bottom
 	CNOP 0,4
 scroll_pf_bottom_in
 	tst.w	spbi_active(a3)
@@ -1845,7 +1826,6 @@ scroll_pf_bottom_in_skip
 	bsr.s	spb_set_display_window
 scroll_pf_bottom_in_quit
 	rts
-
 
 	CNOP 0,4
 scroll_pf_bottom_out
@@ -1871,25 +1851,25 @@ scroll_pf_bottom_out_quit
 	rts
 
 ; Input
-; d0.w	y offset
-; d3.w y max
+; d0.w	Y offset
+; d3.w	Y max
 ; Result
 ; no return value
 	CNOP 0,4
 spb_set_display_window
 	move.l	cl2_construction2(a3),a1
-	moveq	#spb_min_VSTART,d1
-	add.w	d0,d1			; + y offset
+	MOVEF.W	spb_min_VSTART,d1
+	add.w	d0,d1			; add y offset
 	cmp.w	d3,d1			; VSTART max ?
 	ble.s	spb_set_display_window_skip1
-	move.w	d3,d1			; correct VSTART
+	move.w	d3,d1			; clip VSTART
 spb_set_display_window_skip1
 	move.b	d1,cl2_DIWSTRT+WORD_SIZE(a1) ; VSTART V7-V0
 	move.w	d1,d2
 	add.w	#visible_lines_number,d2 ; VSTOP
 	cmp.w	d3,d2			; VSTOP max ?
 	ble.s	spb_set_display_window_skip2
-	move.w	d3,d2			; correct VSTOP
+	move.w	d3,d2			; clip VSTOP
 spb_set_display_window_skip2
 	move.b	d2,cl2_DIWSTOP+WORD_SIZE(a1) ; VSTOP V7-V0
 	lsr.w	#8,d1			; adjust V8 bit
@@ -1899,6 +1879,7 @@ spb_set_display_window_skip2
 	rts
 
 
+; Effects-Handler
 	CNOP 0,4
 effects_handler
 	moveq	#INTF_SOFTINT,d1
@@ -1949,7 +1930,6 @@ eh_stop_all
 
 	INCLUDE "int-autovectors-handlers.i"
 
-
 	CNOP 0,4
 nmi_interrupt_server
 	rts
@@ -1962,7 +1942,7 @@ nmi_interrupt_server
 
 
 	CNOP 0,4
-pf1_rgb8_color_table
+pf1_color_table
 	REPT pf1_colors_number
 	DC.L color00_bits
 	ENDR
@@ -1970,7 +1950,7 @@ pf1_rgb8_color_table
 
 ; Morph-Glenz-Vectors
 	CNOP 0,4
-mgv_rgb8_color_table
+mgv_color_table
 	INCLUDE "Superglenz:colorpalettes/3xGlenz-Colorgradient.ct"
 
 	CNOP 0,2
@@ -1986,10 +1966,9 @@ mgv_object3_coordinates
 ; Zoom-In
 	DS.W mgv_object3_edge_points_number*3
 
-; Shape 1
+; Objects shapes 1
 	CNOP 0,2
 mgv_object1_shape1_coordinates
-; pyramide
 	DC.W 0,-(38*8),-(10*8)		; p0
 	DC.W 19*8,0,-(24*8)		; p1
 	DC.W 38*8,38*8,-(38*8)		; p2
@@ -2004,17 +1983,14 @@ mgv_object1_shape1_coordinates
 	DC.W -(19*8),0,24*8		; p11
 	CNOP 0,2
 mgv_object2_shape1_coordinates
-; No object
 	DS.W mgv_object2_edge_points_number*3
 	CNOP 0,2
 mgv_object3_shape1_coordinates
-; No object
 	DS.W mgv_object2_edge_points_number*3
 
-; Shape 2
+; Objects shapes 2
 	CNOP 0,2
 mgv_object1_shape2_coordinates
-; pyramide 70 %
 	DC.W 0,-(38*8),-(10*8)		; p0
 	DC.W 19*8,0,-(24*8)		; p1
 	DC.W 38*8,38*8,-(38*8)		; p2
@@ -2029,7 +2005,6 @@ mgv_object1_shape2_coordinates
 	DC.W -(19*8),0,24*8		; p11
 	CNOP 0,2
 mgv_object2_shape2_coordinates
-; pyramide 50 %
 	DC.W 0,-(27*8),-(7*8)		; p0
 	DC.W 14*8,0,-(17*8)		; p1
 	DC.W 27*8,27*8,-(27*8)		; p2
@@ -2044,12 +2019,10 @@ mgv_object2_shape2_coordinates
 	DC.W -(14*8),0,17*8		; p11
 	CNOP 0,2
 mgv_object3_shape2_coordinates
-; No object
 	DS.W mgv_object2_edge_points_number*3
-; Form 3
+; Objects shapes 3
 	CNOP 0,2
 mgv_object1_shape3_coordinates
-; pyramide 70%
 	DC.W 0,-(38*8),-(10*8)		; p0
 	DC.W 19*8,0,-(24*8)		; p1
 	DC.W 38*8,38*8,-(38*8)		; p2
@@ -2064,7 +2037,6 @@ mgv_object1_shape3_coordinates
 	DC.W -(19*8),0,24*8		; p11
 	CNOP 0,2
 mgv_object2_shape3_coordinates
-; pyramide 50 %
 	DC.W 0,-(27*8),-(7*8)		; p0
 	DC.W 14*8,0,-(17*8)		; p1
 	DC.W 27*8,27*8,-(27*8)		; p2
@@ -2079,7 +2051,6 @@ mgv_object2_shape3_coordinates
 	DC.W -(14*8),0,17*8		; p11
 	CNOP 0,2
 mgv_object3_shape3_coordinates
-; pyramide 30 %
 	DC.W 0,-(17*8),-(4*8)		; p0
 	DC.W 8*8,0,-(10*8)		; p1
 	DC.W 17*8,17*8,-(17*8)		; p2
@@ -2093,10 +2064,9 @@ mgv_object3_shape3_coordinates
 	DC.W -(17*8),17*8,17*8		; p10
 	DC.W -(8*8),0,10*8		; p11
 
-; Shape 4
+; Objects shapes 4
 	CNOP 0,2
 mgv_object1_shape4_coordinates
-; polygon 50 %
 	DC.W 0,-(23*8),7*8		; p0
 	DC.W 12*8,0,7*8			; p1
 	DC.W 23*8,23*8,7*8		; p2
@@ -2111,7 +2081,6 @@ mgv_object1_shape4_coordinates
 	DC.W -(12*8),0,23*8		; p11
 	CNOP 0,2
 mgv_object2_shape4_coordinates
-; polygon2 70 %
 	DC.W 0,-(38*8),-(19*8)		; p0
 	DC.W 58*8,0,-(38*8)		; p1
 	DC.W 39*8,38*8,-(19*8)		; p2
@@ -2126,7 +2095,6 @@ mgv_object2_shape4_coordinates
 	DC.W -(58*8),0,38*8		; p11
 	CNOP 0,2
 mgv_object3_shape4_coordinates
-; polygon 50 %
 	DC.W 0,-(23*8),-(23*8)		; p24
 	DC.W 12*8,0,-(23*8)		; p25
 	DC.W 23*8,23*8,-(23*8)		; p26
@@ -2140,10 +2108,9 @@ mgv_object3_shape4_coordinates
 	DC.W -(23*8),23*8,-(7*8)	; p34
 	DC.W -(12*8),0,-(7*8)		; p35
 
-; Shape 5
+; Objects shapes 5
 	CNOP 0,2
 mgv_object1_shape5_coordinates
-; polygon 100%
 	DC.W 0,-(46*8),-(19*8)		; p0
 	DC.W 23*8,0,-(19*8)		; p1
 	DC.W 46*8,46*8,-(19*8)		; p2
@@ -2158,7 +2125,6 @@ mgv_object1_shape5_coordinates
 	DC.W -(23*8),0,19*8		; p11
 	CNOP 0,2
 mgv_object2_shape5_coordinates
-; polygon 100 %
 	DC.W 0,-(46*8),-(19*8)		; p12
 	DC.W 23*8,0,-(19*8)		; p13
 	DC.W 46*8,46*8,-(19*8)		; p14
@@ -2173,7 +2139,6 @@ mgv_object2_shape5_coordinates
 	DC.W -(23*8),0,19*8		; p23
 	CNOP 0,2
 mgv_object3_shape5_coordinates
-; polygon 100 %
 	DC.W 0,-(46*8),-(19*8)		; p24
 	DC.W 23*8,0,-(19*8)		; p25
 	DC.W 46*8,46*8,-(19*8)		; p26
@@ -2187,10 +2152,9 @@ mgv_object3_shape5_coordinates
 	DC.W -(46*8),46*8,19*8		; p34
 	DC.W -(23*8),0,19*8		; p35
 
-; Shape 6
+; Objects shapes 6
 	CNOP 0,2
 mgv_object1_shape6_coordinates
-; polygon 80%
 	DC.W 0,-(37*8),28*8		; p0
 	DC.W 19*8,0,28*8		; p1
 	DC.W 37*8,37*8,28*8		; p2
@@ -2205,7 +2169,6 @@ mgv_object1_shape6_coordinates
 	DC.W -(19*8),0,45*8		; p11
 	CNOP 0,2
 mgv_object2_shape6_coordinates
-; polygon 80%
 	DC.W 0,-(37*8),-(9*8)		; p0
 	DC.W 19*8,0,-(9*8)		; p1
 	DC.W 37*8,37*8,-(9*8)		; p2
@@ -2220,7 +2183,6 @@ mgv_object2_shape6_coordinates
 	DC.W -(19*8),0,9*8		; p11
 	CNOP 0,2
 mgv_object3_shape6_coordinates
-; polygon 80%
 	DC.W 0,-(37*8),-(45*8)		; p0
 	DC.W 19*8,0,-(45*8)		; p1
 	DC.W 37*8,37*8,-(45*8)		; p2

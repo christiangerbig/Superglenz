@@ -7,11 +7,11 @@
 ; Code optimized for O.M.A. 2.0 Assembler
 
 
-; Morphing 1x48 faces glenz on a 240x240 screen
-; Copper waits for the blitter
-; CPU clears the whole playfield
-; Beam position timing
-; 64kB aligned playfield
+; Morphing 1x48 faces glenz on a 240x240 screen.
+; Copper waits for the blitter.
+; CPU clears the whole playfield.
+; Beam position timing.
+; 64kB aligned playfield.
 
 
 	MC68040
@@ -25,6 +25,7 @@
 	XREF v_fmode_bits
 	XREF color00_bits
 	XREF mouse_handler
+	XREF init_display_window
 	XREF sine_table
 
 ; Exports
@@ -566,7 +567,7 @@ init_main
 		bsr.s	mgv_init_start_shape
 	ENDC
 	bsr.s	mgv_init_color_table
-	bsr	spb_init_display_window
+	bsr	init_display_window
 	bsr	cl2_init_copperlist
 	rts
 
@@ -609,20 +610,12 @@ mgv_init_start_shape
 
 	CNOP 0,4
 mgv_init_color_table
-	lea	pf1_rgb8_color_table(pc),a0
-	lea	mgv_rgb8_color_table(pc),a1
+	lea	pf1_color_table(pc),a0
+	lea	mgv_color_table(pc),a1
 	move.l	(a1)+,QUADWORD_SIZE(a0) ; COLOR02
 	move.l	(a1)+,3*LONGWORD_SIZE(a0) ; COLOR03
 	move.l	(a1)+,4*LONGWORD_SIZE(a0) ; COLOR04
 	move.l	(a1),5*LONGWORD_SIZE(a0) ; COLOR05
-	rts
-
-
-	CNOP 0,4
-spb_init_display_window
-	move.w	#diwstrt_bits,DIWSTRT-DMACONR(a6)
-	move.w	#diwstop_bits,DIWSTOP-DMACONR(a6)
-	move.w	#diwhigh_bits,DIWHIGH-DMACONR(a6) ; OS 3.x  LoadView() sets DIWHIGH = $0000 -> display glitches
 	rts
 
 
@@ -637,7 +630,7 @@ cl2_init_copperlist
 	bsr	cl2_init_fill_blit
 	COP_LISTEND
 	move.l	a0,cl_end(a3)
-	bsr	get_wrapper_view_values
+	bsr	cl2_init_view_values
 	bsr	cl2_set_plane_pointers
 	bsr	cl2_copy_copperlist
 
@@ -654,10 +647,10 @@ cl2_init_copperlist
 
 	CNOP 0,4
 cl2_init_colors
-	COP_LOAD_COLORMAP_HIGH COLOR00,8,pf1_rgb8_color_table
+	COP_LOAD_COLORMAP_HIGH COLOR00,8,pf1_color_table
 
 	COP_SELECT_COLOR_LOW_BANK 0,v_bplcon3_bits2
-	COP_LOAD_COLORMAP_LOW COLOR00,8,pf1_rgb8_color_table
+	COP_LOAD_COLORMAP_LOW COLOR00,8,pf1_color_table
 	rts
 
 	COP_INIT_BITPLANE_POINTERS cl2
@@ -708,7 +701,7 @@ cl2_init_fill_blit
 	rts
 
 	CNOP 0,4
-get_wrapper_view_values
+cl2_init_view_values
 	move.l	cl2_construction2(a3),a0
 	or.w	#v_bplcon0_bits,cl2_BPLCON0+WORD_SIZE(a0)
 	or.w	#v_bplcon3_bits1,cl2_BPLCON3_colormap_high+WORD_SIZE(a0)
@@ -769,11 +762,11 @@ beam_routines_exit
 pf1_set_playfield
 	move.l	#ALIGN_64KB,d1
 	moveq	#0,d2
-	moveq	#pf1_plane_width,d3
+	MOVEF.W	pf1_plane_width,d3
 	move.l	cl2_display(a3),a0
 	ADDF.W	cl2_BPL1PTH+WORD_SIZE,a0
 	move.l	pf1_display(a3),a1
-	moveq	#pf1_depth3-1,d7
+	MOVEF.W	pf1_depth3-1,d7
 pf1_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0			; 64 KB alignment
@@ -782,8 +775,8 @@ pf1_set_playfield_loop
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
 	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
-	add.l	d3,d2			; next bitplane
-	addq.w	#QUADWORD_SIZE,a0
+	add.l	d3,d2			; next bitplane offset
+	addq.w	#QUADWORD_SIZE,a0	; next bitplane pointers
 	dbf	d7,pf1_set_playfield_loop
 	rts
 
@@ -815,7 +808,7 @@ mgv_clear_playfield1
 	moveq	#7-1,d7
 mgv_clear_playfield1_loop
 	REPT ((pf1_plane_width*visible_lines_number*pf1_depth3)/56)/7
-	movem.l d0-d6/a0-a6,-(a7) ; clear 56 bytes
+	movem.l d0-d6/a0-a6,-(a7)	; clear 56 bytes
 	ENDR
 	dbf	d7,mgv_clear_playfield1_loop
 	movem.l d0-d6/a0-a6,-(a7)	; clear remaining 304 bytes
@@ -905,7 +898,7 @@ mgv_rotation
 	lea	mgv_xy_coordinates(pc),a1
 	move.w	#mgv_distance*8,a4
 	move.w	#mgv_xy_center,a5
-	moveq	#mgv_object_edge_points_number-1,d7
+	MOVEF.W	mgv_object_edge_points_number-1,d7
 mgv_rotation_loop
 	move.w	(a0)+,d0		; x
 	move.l	d7,a2			; store loop counter
@@ -928,7 +921,6 @@ mgv_rotation_loop
 	dbf	d7,mgv_rotation_loop
 	movem.l (a7)+,a4-a5
 	rts
-
 
 	CNOP 0,4
 mgv_morph_object
@@ -959,14 +951,13 @@ mgv_morph_object_skip3
 	tst.w	d2			; morphing finished ?
 	bne.s	mgv_morph_object_quit
 	addq.w	#1,d1			; next entry in objects table
-	cmp.w	#mgv_morph_shapes_number,d1 ; end of table ?
+	cmp.w	#mgv_morph_shapes_number,d1 ; overflow ?
 	beq.s	mgv_morph_object_skip5
 	move.w	d1,mgv_morph_shapes_start(a3)
 mgv_morph_object_skip5
 	move.w	#FALSE,mgv_morph_active(a3)
 mgv_morph_object_quit
 	rts
-
 
 	CNOP 0,4
 mgv_draw_lines
@@ -1014,7 +1005,7 @@ mgv_draw_lines_loop2
 	add.l	a2,d1			; + playfield address
 	cmp.w	#1,d7			; bitplane 1 ?
 	beq.s	mgv_draw_lines_skip1
-	moveq	#pf1_plane_width,d5
+	MOVEF.W	pf1_plane_width,d5
 	add.l	d5,d1			; next bitplane
 	cmp.w	#2,d7			; bitplane 2 ?
 	beq.s	mgv_draw_lines_skip1
@@ -1057,7 +1048,6 @@ mgv_draw_lines_init
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTDPTH+WORD_SIZE(a0) ; playfield write
 	rts
 
-
 	CNOP 0,4
 mgv_fill_playfield1
 	move.l	pf1_construction1(a3),a0
@@ -1073,7 +1063,6 @@ mgv_fill_playfield1
 	move.w	d0,cl2_extension3_entry+cl2_ext3_BLTDPTH+WORD_SIZE(a0) ; destination
 	rts
 
-
 	CNOP 0,4
 mgv_cl2_set_copperlist
 	move.l	cl2_construction2(a3),a0 
@@ -1082,13 +1071,14 @@ mgv_cl2_set_copperlist
 	moveq	#0,d1
 	move.w	mgv_lines_counter(a3),d1
 	MULUF.W cl2_extension2_size,d1,d2
-	sub.l	d1,d0
+	sub.l	d1,d0			; last blit in cl
 	move.w	d0,cl2_extension1_entry+cl2_ext1_COP2LCL+WORD_SIZE(a0)
 	swap	d0			; high address
 	move.w	d0,cl2_extension1_entry+cl2_ext1_COP2LCH+WORD_SIZE(a0)
 	rts
 
 
+; Scroll-Playfield-Bottom
 	CNOP 0,4
 scroll_pf_bottom_in
 	tst.w	spbi_active(a3)
@@ -1111,7 +1101,6 @@ scroll_pf_bottom_in_skip
 	bsr.s	spb_set_display_window
 scroll_pf_bottom_in_quit
 	rts
-
 
 	CNOP 0,4
 scroll_pf_bottom_out
@@ -1137,27 +1126,26 @@ scroll_pf_bottom_out_skip
 scroll_pf_bottom_out_quit
 	rts
 
-
 ; Input
-; d0.w	y offset
-; d3.w	y max
+; d0.w	Y offset
+; d3.w	Y max
 ; Result
 ; no return value
 	CNOP 0,4
 spb_set_display_window
 	move.l	cl2_construction2(a3),a1
-	moveq	#spb_min_VSTART,d1
+	MOVEF.W	spb_min_VSTART,d1
 	add.w	d0,d1			; add y offset
 	cmp.w	d3,d1			; VSTART max ?
 	ble.s	spb_set_display_window_skip1
-	move.w	d3,d1			; correct VSTART
+	move.w	d3,d1			; clip VSTART
 spb_set_display_window_skip1
 	move.b	d1,cl2_DIWSTRT+WORD_SIZE(a1) ; VSTART V7-V0
 	move.w	d1,d2
 	add.w	#visible_lines_number,d2 ; VSTOP
 	cmp.w	d3,d2			; VSTOP max ?
 	ble.s	spb_set_display_window_skip2
-	move.w	d3,d2			; correct VSTOP
+	move.w	d3,d2			; clip VSTOP
 spb_set_display_window_skip2
 	move.b	d2,cl2_DIWSTOP+WORD_SIZE(a1) ; VSTOP V7-V0
 	lsr.w	#8,d1			; adjust V8 bit
@@ -1167,6 +1155,7 @@ spb_set_display_window_skip2
 	rts
 
 
+; Effects handler
 	CNOP 0,4
 effects_handler
 	moveq	#INTF_SOFTINT,d1
@@ -1204,7 +1193,6 @@ eh_start_scroll_pf_bottom_out
 
 	INCLUDE "int-autovectors-handlers.i"
 
-
 	CNOP 0,4
 nmi_interrupt_server
 	rts
@@ -1217,7 +1205,7 @@ nmi_interrupt_server
 
 
 	CNOP 0,4
-pf1_rgb8_color_table
+pf1_color_table
 	REPT pf1_colors_number
 	DC.L color00_bits
 	ENDR
@@ -1225,7 +1213,7 @@ pf1_rgb8_color_table
 
 ; Morph-Glenz-Vectors
 	CNOP 0,4
-mgv_rgb8_color_table
+mgv_color_table
 	INCLUDE "Superglenz:colorpalettes/1xGlenz-Colorgradient6.ct"
 
 	CNOP 0,2
@@ -1233,11 +1221,9 @@ mgv_object_coordinates
 ; Zoom-In
 	DS.W mgv_object_edge_points_number*3
 
-; Object shapes
-; Shape 1
+; Object shape 1
 	CNOP 0,2
 mgv_object_shape1_coordinates
-; polygon3
 	DC.W 0,-(13*8),0		; p0
 	DC.W -(13*8),-(13*8),-(31*8)	; p1
 	DC.W 13*8,-13*8,-(31*8)		; p2
@@ -1265,10 +1251,9 @@ mgv_object_shape1_coordinates
 	DC.W -(84*8),31*8,-(31*8)	; p24
 	DC.W 0,60*8,0			; p25
 
-; Shape 2
+; Object shape 2
 	CNOP 0,2
 mgv_object_shape2_coordinates
-; polygon 1
 	DC.W 0,-(95*8),0		; p0
 	DC.W -(40*8),-(40*8),-(95*8)	; p1
 	DC.W 40*8,-40*8,-(95*8)		; p2
@@ -1296,10 +1281,9 @@ mgv_object_shape2_coordinates
 	DC.W -(95*8),40*8,-(40*8)	; p24
 	DC.W 0,95*8,0			; p25
 
-; Shape 3
+; Object shape 3
 	CNOP 0,2
 mgv_object_shape3_coordinates
-; polygon 2
 	DC.W 0,-(48*8),0		; p0
 	DC.W -(32*8),-(48*8),-(82*8)	; p1
 	DC.W 32*8,-(48*8),-(82*8)	; p2

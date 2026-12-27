@@ -74,7 +74,7 @@ mgv_premorph_enabled		EQU TRUE
 mgv_morph_loop_enabled		EQU TRUE
 
 ; Color-Fader-Cross
-cfc_rgb8_prefade_enabled	EQU FALSE
+cfc_prefade_enabled		EQU FALSE
 
 dma_bits			EQU DMAF_SPRITE|DMAF_BLITTER|DMAF_COPPER|DMAF_RASTER|DMAF_SETCLR
 
@@ -292,15 +292,15 @@ mgv_clear_blit_y_size		EQU visible_lines_number
 mgv_clear_blit_depth		EQU extra_pf1_depth
 
 ; Colors-Fader-Cross
-cfc_rgb8_start_color		EQU 2
-cfc_rgb8_color_table_offset	EQU 2
-cfc_rgb8_colors_number		EQU 4
-cfc_rgb8_color_tables_number	EQU 3
-cfc_rgb8_fader_speed_max	EQU 6
-cfc_rgb8_fader_radius		EQU cfc_rgb8_fader_speed_max
-cfc_rgb8_fader_center		EQU cfc_rgb8_fader_speed_max+1
-cfc_rgb8_fader_angle_speed	EQU 2
-cfc_rgb8_fader_delay		EQU 6*PAL_FPS
+cfc_start_color			EQU 2
+cfc_color_table_offset		EQU 2
+cfc_colors_number		EQU 4
+cfc_color_tables_number		EQU 3
+cfc_fader_speed_max		EQU 6
+cfc_fader_radius		EQU cfc_fader_speed_max
+cfc_fader_center		EQU cfc_fader_speed_max+1
+cfc_fader_angle_speed		EQU 2
+cfc_fader_delay			EQU 6*PAL_FPS
 
 ; Effects-Handler
 eh_trigger_number_max		EQU 2
@@ -586,11 +586,11 @@ save_a7				RS.L 1
 ; Vert-Text-Scroll
 vts_image			RS.L 1
 vts_vert_scroll_speed		RS.W 1
-vts_text_table_start		RS.W 1
+vts_table_start			RS.W 1
 
 ; Morph-Glenz-Vectors
 mgv_y_angle			RS.W 1
-mgv_y_speed		RS.W 1
+mgv_y_speed			RS.W 1
 mgv_y_anglespeed_angle		RS.W 1
 
 mgv_lines_counter		RS.W 1
@@ -600,12 +600,12 @@ mgv_morph_shapes_table_start	RS.W 1
 mgv_morph_counter		RS.W 1
 
 ; Colors-Fader-Cross
-cfc_rgb8_active			RS.W 1
-cfc_rgb8_fader_angle		RS.W 1
-cfc_rgb8_fader_counter	RS.W 1
-cfc_rgb8_color_table_start	RS.W 1
-cfc_rgb8_colors_counter		RS.W 1
-cfc_rgb8_copy_colors_active	RS.W 1
+cfc_active			RS.W 1
+cfc_fader_angle			RS.W 1
+cfc_fader_counter		RS.W 1
+cfc_table_start			RS.W 1
+cfc_colors_counter		RS.W 1
+cfc_copy_colors_active		RS.W 1
 
 ; Effects-Handler
 eh_trigger_number		RS.W 1
@@ -634,7 +634,7 @@ init_main_variables
 	move.l	a0,vts_image(a3)
 	moveq	#TRUE,d0
 	move.w	d0,vts_vert_scroll_speed(a3)
-	move.w	d0,vts_text_table_start(a3)
+	move.w	d0,vts_table_start(a3)
 
 ; Morphing-Glenz-Vectors
 	move.w	d0,mgv_y_angle(a3)
@@ -651,24 +651,24 @@ init_main_variables
 	ENDC
 	move.w	d0,mgv_morph_shapes_table_start(a3)
 	IFEQ mgv_premorph_enabled
-		move.w	d1,mgv_morph_counter(a3) ; deactivate counter
+		move.w	d1,mgv_morph_counter(a3)
 	ELSE
 		move.w	#1,mgv_morph_counter(a3) ; activate counter
 	ENDC
 
 ; Colors-Fader-Cross
-	IFEQ cfc_rgb8_prefade_enabled
-		move.w	d0,cfc_rgb8_active(a3)
-		move.w	#cfc_rgb8_colors_number*3,cfc_rgb8_colors_counter(a3)
-		move.w	d0,cfc_rgb8_copy_colors_active(a3)
+	IFEQ cfc_prefade_enabled
+		move.w	d0,cfc_active(a3)
+		move.w	#cfc_colors_number*3,cfc_colors_counter(a3)
+		move.w	d0,cfc_copy_colors_active(a3)
 	ELSE
-		move.w	d1,cfc_rgb8_active(a3)
-		move.w	d0,cfc_rgb8_colors_counter(a3)
-		move.w	d1,cfc_rgb8_copy_colors_active(a3)
+		move.w	d1,cfc_active(a3)
+		move.w	d0,cfc_colors_counter(a3)
+		move.w	d1,cfc_copy_colors_active(a3)
 	ENDC
-	move.w	#sine_table_length/4,cfc_rgb8_fader_angle(a3) ; 90°
-	move.w	#1,cfc_rgb8_fader_counter(a3) ; activate counter
-	move.w	d0,cfc_rgb8_color_table_start(a3)
+	move.w	#sine_table_length/4,cfc_fader_angle(a3) ; 90°
+	move.w	#1,cfc_fader_counter(a3) ; activate counter
+	move.w	d0,cfc_table_start(a3)
 
 ; Effects-Handler
 	move.w	d0,eh_trigger_number(a3)
@@ -696,12 +696,12 @@ init_main
 	CNOP 0,4
 init_colors
 	CPU_SELECT_COLOR_HIGH_BANK 0
-	CPU_LOAD_COLORMAP_HIGH COLOR00,2,pf1_rgb8_color_table
-	CPU_LOAD_COLORMAP_HIGH COLOR02,2,pf2_rgb8_color_table
+	CPU_LOAD_COLORMAP_HIGH COLOR00,2,pf1_color_table
+	CPU_LOAD_COLORMAP_HIGH COLOR02,2,pf2_color_table
 
 	CPU_SELECT_COLOR_LOW_BANK 0
-	CPU_LOAD_COLORMAP_LOW COLOR00,2,pf1_rgb8_color_table
-	CPU_LOAD_COLORMAP_LOW COLOR02,2,pf2_rgb8_color_table
+	CPU_LOAD_COLORMAP_LOW COLOR00,2,pf1_color_table
+	CPU_LOAD_COLORMAP_LOW COLOR02,2,pf2_color_table
 	rts
 
 
@@ -720,8 +720,8 @@ mgv_init_xy_coordinates
 	move.w	#HSTART_320_PIXEL*SHIRES_PIXEL_FACTOR,d0 ; x
 	MOVEF.W display_window_vstart,d1 ; y
 	lea	spr_pointers_construction(pc),a2
-	move.l	(a2)+,a0		; SPR0
-	move.l	(a2),a1			; SPR1
+	move.l	(a2)+,a0		; sprite0 structure
+	move.l	(a2),a1			; sprite1 structure
 	bsr.s	mgv_init_sprite_header
 	rts
 
@@ -729,8 +729,8 @@ mgv_init_xy_coordinates
 ; Input
 ; d0.w	X
 ; d1.w	Y
-; a0.l	Pointer structure 1st sprite data
-; a1.l	Pointer structure 2nd sprite data
+; a0.l	1st sprite structure
+; a1.l	2nd sprite structure
 ; Result
 ; no return value
 	CNOP 0,4
@@ -824,10 +824,10 @@ cl1_init_copperlist
 
 	CNOP 0,4
 cl1_init_colors
-	COP_LOAD_COLORMAP_HIGH COLOR16,16,spr_rgb8_color_table
+	COP_LOAD_COLORMAP_HIGH COLOR16,16,spr_color_table
 
 	COP_SELECT_COLOR_LOW_BANK 0
-	COP_LOAD_COLORMAP_LOW COLOR16,16,spr_rgb8_color_table
+	COP_LOAD_COLORMAP_LOW COLOR16,16,spr_color_table
 	rts
 
 	COP_SET_SPRITE_POINTERS cl1,display,spr_number
@@ -837,7 +837,7 @@ cl1_set_plane_pointers
 	move.l	cl1_display(a3),a0
 	ADDF.W	cl1_BPL1PTH+WORD_SIZE,a0
 	move.l	pf1_display(a3),a1
-	moveq	#pf1_depth3-1,d7
+	MOVEF.W	pf1_depth3-1,d7
 cl1_set_plane_pointers_loop1
 	move.w	(a1)+,(a0)		; BPLxPTH
 	ADDF.W	QUADWORD_SIZE*2,a0
@@ -847,7 +847,7 @@ cl1_set_plane_pointers_loop1
 	move.l	cl1_display(a3),a0
 	ADDF.W	cl1_BPL2PTH+WORD_SIZE,a0
 	move.l	pf1_display(a3),a1
-	moveq	#pf2_depth3-1,d7
+	MOVEF.W	pf2_depth3-1,d7
 cl1_set_plane_pointers_loop2
 	move.w	(a1)+,(a0)		; BPLxPTH
 	ADDF.W	QUADWORD_SIZE*2,a0
@@ -946,8 +946,8 @@ main
 
 	CNOP 0,4
 no_sync_routines
-	IFEQ cfc_rgb8_prefade_enabled
-		bsr	cfc_rgb8_init_start_colors
+	IFEQ cfc_prefade_enabled
+		bsr	cfc_init_start_colors
 	ENDC
 	rts
 
@@ -974,7 +974,7 @@ beam_routines
 	bsr	mgv_copy_extra_playfield
 	bsr	vert_text_scroll
 	bsr	colors_fader_cross
-	bsr	cfc_rgb8_copy_color_table
+	bsr	cfc_copy_color_table
 	bsr	control_counters
 	jsr	mouse_handler
 	tst.l	d0			; exit ?
@@ -1011,14 +1011,14 @@ pf1_set_playfield
 	move.l	cl1_display(a3),a0
 	ADDF.W	cl1_BPL1PTH+WORD_SIZE,a0
 	move.l	pf1_display(a3),a1
-	moveq	#pf1_depth3-1,d7
+	MOVEF.W	pf1_depth3-1,d7
 pf1_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
 	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
-	ADDF.W	QUADWORD_SIZE*2,a0
+	ADDF.W	QUADWORD_SIZE*2,a0	; next bitplane pointer
 	dbf	d7,pf1_set_playfield_loop
 	rts
 
@@ -1029,14 +1029,14 @@ pf2_set_playfield
 	move.l	cl1_display(a3),a0
 	ADDF.W	cl1_BPL2PTH+WORD_SIZE,a0
 	move.l	pf1_display(a3),a1
-	moveq	#pf2_depth3-1,d7
+	MOVEF.W	pf2_depth3-1,d7
 pf2_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
 	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
-	ADDF.W	QUADWORD_SIZE*2,a0
+	ADDF.W	QUADWORD_SIZE*2,a0	; next bitplane pointer
 	dbf	d7,pf2_set_playfield_loop
 	rts
 
@@ -1049,6 +1049,7 @@ swap_extra_playfield
 	rts
 
 
+; Vert-Text-Scroll
 	CNOP 0,4
 vert_text_scroll
 	movem.l a4-a6,-(a7)
@@ -1058,19 +1059,19 @@ vert_text_scroll
 	lea	vts_chars_image_pointers(pc),a2
 	move.l	pf1_construction2(a3),a4
 	move.l	(a4),a4
-	moveq	#vts_text_chars_per_column-1,d7
+	MOVEF.W	vts_text_chars_per_column-1,d7
 vert_text_scroll_loop1
 	move.w	(a1),d1			; y
 	move.w	d1,d2
 	MULUF.W pf1_plane_width*pf1_depth3,d1 ; y offset in playfield
 	lea	vts_chars_x_positions(pc),a0
-	moveq	#vts_text_chars_per_line-1,d6
+	MOVEF.W	vts_text_chars_per_line-1,d6
 vert_text_scroll_loop2
 	move.w	(a0)+,d0		; x
 	lsr.w	#3,d0			; byte offset
-	add.w	d1,d0			; x offset + y offset
+	add.w	d1,d0			; xy offset
 	move.l	(a2)+,a5		; character image
-	lea	(a4,d0.w),a6
+	lea	(a4,d0.w),a6		; add playfield address
 	move.b	(a5),(a6)		; copy 8 pixel
 	move.b	vts_image_plane_width*1(a5),pf1_plane_width*1(a6)
 	move.b	vts_image_plane_width*2(a5),pf1_plane_width*2(a6)
@@ -1082,22 +1083,20 @@ vert_text_scroll_loop2
 	dbf	d6,vert_text_scroll_loop2
 	sub.w	vts_vert_scroll_speed(a3),d2 ; decrease x position
 	bpl.s	vert_text_scroll_skip
-	sub.l	d3,a2			; restart pointer
-	moveq	#vts_text_chars_per_line-1,d5
+	sub.l	d3,a2			; reset pointer
+	MOVEF.W	vts_text_chars_per_line-1,d5
 vert_text_scroll_loop3
 	bsr.s	vts_get_new_char_image
 	move.l	d0,(a2)+		; new character image
 	dbf	d5,vert_text_scroll_loop3
-	add.w	d4,d2			; y restart
+	add.w	d4,d2			; y reset
 vert_text_scroll_skip
-	move.w	d2,(a1)+		; y position
+	move.w	d2,(a1)+		; new y
 	dbf	d7,vert_text_scroll_loop1
 	movem.l (a7)+,a4-a6
 	rts
 
-
 	GET_NEW_CHAR_IMAGE.W vts,vts_check_control_codes,NORESTART
-
 
 ; Input
 ; d0.b	ASCII-Code
@@ -1128,15 +1127,16 @@ vts_stop_vert_text_scroll
 	bra.s	vts_check_control_codes_quit
 	CNOP 0,4
 vts_stop_colors_fader_cross
-	move.w	#-1,cfc_rgb8_color_table_start(a3) ; fade to background color
-	tst.w	cfc_rgb8_active(a3)
+	move.w	#-1,cfc_table_start(a3)	; fade to background color
+	tst.w	cfc_active(a3)
 	beq.s	vts_stop_colors_fader_cross_quit
-	move.w	#1,cfc_rgb8_fader_counter(a3) ; activate counter
+	move.w	#1,cfc_fader_counter(a3) ; activate counter
 vts_stop_colors_fader_cross_quit
 	moveq	#RETURN_OK,d0
 	bra.s	vts_check_control_codes_quit
 
 
+; Morph-Glenz-Vectors
 	CNOP 0,4
 mgv_clear_extra_playfield
 	move.l	extra_pf1(a3),a0
@@ -1148,7 +1148,6 @@ mgv_clear_extra_playfield
 	swap	d0			; high address
 	move.w	d0,cl2_extension1_entry+cl2_ext1_BLTDPTH+WORD_SIZE(a0)
 	rts
-
 
 	CNOP 0,4
 mgv_calc_y_speed
@@ -1163,7 +1162,6 @@ mgv_calc_y_speed
 	move.w	d2,mgv_y_anglespeed_angle(a3)
 	rts
 
-
 	CNOP 0,4
 mgv_rotation
 	movem.l a4-a6,-(a7)
@@ -1173,7 +1171,7 @@ mgv_rotation
 	move.w	(a2,d0.w*2),d5		; sin(b)
 	move.w	#sine_table_length/4,a4
 	MOVEF.W sine_table_length-1,d3
-	add.w	a4,d0			; + 90°
+	add.w	a4,d0			; add cos angle
 	swap	d5 			; high word: sin(b)
 	and.w	d3,d0			; remove overflow
 	move.w	(a2,d0.w*2),d5		; low word: cos(b)
@@ -1185,10 +1183,10 @@ mgv_rotation
 	move.w	#mgv_distance*8,a4
 	move.w	#mgv_x_center,a5
 	move.w	#mgv_y_center,a6
-	moveq	#mgv_object_edge_points_number-1,d7
+	MOVEF.W	mgv_object_edge_points_number-1,d7
 mgv_rotation_loop
 	move.w	(a0)+,d0		; x
-	move.l	d7,a2		
+	move.l	d7,a2			; store loop counter
 	move.w	(a0)+,d1		; y
 	move.w	(a0)+,d2		; z
 	ROTATE_Y_AXIS
@@ -1198,15 +1196,14 @@ mgv_rotation_loop
 	divs.w	d2,d0			; x' = (x*d)/(z+d)
 	MULSF.W mgv_distance,d1,d3	; y projection
 	add.w	a5,d0			; x' + x center
-	move.w	d0,(a1)+		; x position
+	move.w	d0,(a1)+		; new x
 	divs.w	d2,d1			; y'= (y*d)/(z+d)
-	move.l	a2,d7			; loop counter
+	move.l	a2,d7			; restore loop counter
 	add.w	a6,d1			; y' + y center
-	move.w	d1,(a1)+		; y position
+	move.w	d1,(a1)+		; new y
 	dbf	d7,mgv_rotation_loop
 	movem.l (a7)+,a4-a6
 	rts
-
 
 	CNOP 0,4
 mgv_morph_object
@@ -1237,10 +1234,10 @@ mgv_morph_object_skip3
 	tst.w	d2			; morphing finished ?
 	bne.s	mgv_morph_object_quit
 	addq.w	#1,d1			; next entry in object table
-	cmp.w	#mgv_morph_shapes_number,d1 ; end of table ?
+	cmp.w	#mgv_morph_shapes_number,d1 ; overflow ?
 	IFEQ mgv_morph_loop_enabled
 		bne.s	mgv_morph_object_skip4
-		moveq	#0,d1		; restart
+		moveq	#0,d1		; reset
 mgv_morph_object_skip4
 	ELSE
 		beq.s	mgv_morph_object_skip5
@@ -1251,7 +1248,6 @@ mgv_morph_object_skip5
 	move.w	#FALSE,mgv_morph_active(a3)
 mgv_morph_object_quit
 	rts
-
 
 	CNOP 0,4
 mgv_draw_lines
@@ -1299,7 +1295,7 @@ mgv_draw_lines_loop2
 	add.l	a2,d1			; add playfield address
 	cmp.w	#1,d7			; bitplane 1 ?
 	beq.s	mgv_draw_lines_skip1
-	moveq	#extra_pf1_plane_width,d5
+	MOVEF.W	extra_pf1_plane_width,d5
 	add.l	d5,d1			; next bitplane
 	cmp.w	#2,d7			; bitplane 2 ?
 	beq.s	mgv_draw_lines_skip1
@@ -1357,7 +1353,6 @@ mgv_fill_extra_playfield
 	move.w	d0,cl2_extension4_entry+cl2_ext4_BLTDPTH+WORD_SIZE(a0) ; destination
 	rts
 
-
 	CNOP 0,4
 mgv_copy_extra_playfield
 	lea	spr_pointers_construction(pc),a2
@@ -1382,7 +1377,6 @@ mgv_copy_extra_playfield_loop
 	dbf	d7,mgv_copy_extra_playfield_loop
 	rts
 
-
 	CNOP 0,4
 mgv_cl2_set_copperlist
 	move.l	cl2_construction2(a3),a0 
@@ -1390,42 +1384,37 @@ mgv_cl2_set_copperlist
 	ADDF.L	cl2_extension4_entry,d0
 	moveq	#0,d1
 	move.w	mgv_lines_counter(a3),d1
-	IFEQ mgv_count_lines_enabled
-		cmp.w	$1b0000,d1
-		blt.s	mgv_cl2_set_copperlist_skip
-		move.w	d1,$1b0000
-mgv_cl2_set_copperlist_skip
-	ENDC
 	MULUF.W cl2_extension3_size,d1,d2
-	sub.l	d1,d0
+	sub.l	d1,d0			; last blit in cl
 	move.w	d0,cl2_extension2_entry+cl2_ext2_COP2LCL+WORD_SIZE(a0)
 	swap	d0			; high address
 	move.w	d0,cl2_extension2_entry+cl2_ext2_COP2LCH+WORD_SIZE(a0)
 	rts
 
 
+; Colors-Fader-Cross
 	CNOP 0,4
 colors_fader_cross
 	movem.l a4-a6,-(a7)
-	tst.w	cfc_rgb8_active(a3)
+	tst.w	cfc_active(a3)
 	bne.s	colors_fader_cross_quit
-	move.w	cfc_rgb8_fader_angle(a3),d2
+	move.w	cfc_fader_angle(a3),d2
 	move.w	d2,d0
-	ADDF.W	cfc_rgb8_fader_angle_speed,d0
-	cmp.w	#sine_table_length/2,d0 ; 180° ?
+	ADDF.W	cfc_fader_angle_speed,d0
+	cmp.w	#sine_table_length/2,d0 ; overflow ?
 	ble.s	colors_fader_cross_skip
 	MOVEF.W sine_table_length/2,d0
 colors_fader_cross_skip
-	move.w	d0,cfc_rgb8_fader_angle(a3)
-	MOVEF.W cfc_rgb8_colors_number*3,d6 ; RGB counter
+	move.w	d0,cfc_fader_angle(a3)
+	MOVEF.W cfc_colors_number*3,d6	; RGB counter
 	lea	sine_table,a0
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	MULSF.W cfc_rgb8_fader_radius*2,d0,d1 ; y'=yr*sin(w)
+	MULSF.W cfc_fader_radius*2,d0,d1 ; y'=yr*sin(w)
 	swap	d0			; /2^16
-	ADDF.W	cfc_rgb8_fader_center,d0
-	lea	spr_rgb8_color_table+(cfc_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
-	lea	cfc_rgb8_color_table+(cfc_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
-	move.w	cfc_rgb8_color_table_start(a3),d1
+	ADDF.W	cfc_fader_center,d0
+	lea	spr_color_table+(cfc_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
+	lea	cfc_color_table+(cfc_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
+	move.w	cfc_table_start(a3),d1
 	MULSF.L 4,d1			; index in colour table
 	lea	(a1,d1.l*8),a1
 	move.w	d0,a5			; decrease/increase blue
@@ -1434,43 +1423,41 @@ colors_fader_cross_skip
 	move.l	d0,a2			; decrease/increase red
 	lsr.l	#8,d0			; G800
 	move.l	d0,a4			; decrease/increase green
-	MOVEF.W cfc_rgb8_colors_number-1,d7
-	bsr	cfc_rgb8_fader_loop
-	move.w	d6,cfc_rgb8_colors_counter(a3) ; cross fader finished ?
+	MOVEF.W cfc_colors_number-1,d7
+	bsr	cfc_fader_loop
+	move.w	d6,cfc_colors_counter(a3) ; cross fader finished ?
 	bne.s	colors_fader_cross_quit
-	move.w	#FALSE,cfc_rgb8_active(a3)
+	move.w	#FALSE,cfc_active(a3)
 colors_fader_cross_quit
 	movem.l (a7)+,a4-a6
 	rts
 
-
 	RGB8_COLOR_FADER cfc
 
-
 	CNOP 0,4
-cfc_rgb8_copy_color_table
+cfc_copy_color_table
 	IFNE cl1_size2
 		move.l	a4,-(a7)
 	ENDC
-	tst.w	cfc_rgb8_copy_colors_active(a3)
-	bne.s	cfc_rgb8_copy_color_table_quit
-	move.w	#RB_NIBBLES_MASK,d3
-	IFGT cfc_rgb8_colors_number-32
-		moveq	#cfc_rgb8_start_color<<3,d4 ; color register counter
+	tst.w	cfc_copy_colors_active(a3)
+	bne.s	cfc_copy_color_table_quit
+	MOVEF.W	RB_NIBBLES_MASK,d3
+	IFGT cfc_colors_number-32
+		MOVEF.W	cfc_start_color<<3,d4 ; colour register counter
 	ENDC
-	lea	spr_rgb8_color_table+(cfc_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
+	lea	spr_color_table+(cfc_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colours buffer
 	move.l	cl1_display(a3),a1 
-	ADDF.W	cl1_COLOR16_high1+(cfc_rgb8_start_color*LONGWORD_SIZE)+WORD_SIZE,a1
+	ADDF.W	cl1_COLOR16_high1+(cfc_start_color*LONGWORD_SIZE)+WORD_SIZE,a1
 	IFNE cl1_size1
 		move.l	cl1_construction1(a3),a2
-		ADDF.W	cl1_COLOR16_high1+(cfc_rgb8_start_color*LONGWORD_SIZE)+WORD_SIZE,a2
+		ADDF.W	cl1_COLOR16_high1+(cfc_start_color*LONGWORD_SIZE)+WORD_SIZE,a2
 	ENDC
 	IFNE cl1_size2
 		move.l	cl1_construction2(a3),a4
-		ADDF.W	cl1_COLOR16_high1+(cfc_rgb8_start_color*LONGWORD_SIZE)+WORD_SIZE,a4
+		ADDF.W	cl1_COLOR16_high1+(cfc_start_color*LONGWORD_SIZE)+WORD_SIZE,a4
 	ENDC
-	MOVEF.W cfc_rgb8_colors_number-1,d7
-cfc_rgb8_copy_color_table_loop
+	MOVEF.W cfc_colors_number-1,d7
+cfc_copy_color_table_loop
 	move.l	(a0)+,d0		; RGB8
 	move.l	d0,d2		
 	RGB8_TO_RGB4_HIGH d0,d1,d3
@@ -1492,9 +1479,9 @@ cfc_rgb8_copy_color_table_loop
 		move.w	d2,cl1_COLOR18_low1-cl1_COLOR18_high1(a4) ; colour low
 		addq.w	#LONGWORD_SIZE,a4 ; next color register
 	ENDC
-	IFGT cfc_rgb8_colors_number-32
-		addq.b	#1<<3,d4	; increase color register counter
-		bne.s	cfc_rgb8_copy_color_table_skip1
+	IFGT cfc_colors_number-32
+		addq.b	#1<<3,d4	; increase colour register counter
+		bne.s	cfc_copy_color_table_skip1
 		addq.w	#LONGWORD_SIZE,a1 ; skip CMOVE BPLCON3
 		IFNE cl1_size1
 			addq.w	#LONGWORD_SIZE,a2 ; skip CMOVE BPLCON3
@@ -1502,22 +1489,22 @@ cfc_rgb8_copy_color_table_loop
 		IFNE cl1_size2
 			addq.w	#LONGWORD_SIZE,a4 ; skip CMOVE BPLCON3
 		ENDC
-cfc_rgb8_copy_color_table_skip1
+cfc_copy_color_table_skip1
 	ENDC
-	dbf	d7,cfc_rgb8_copy_color_table_loop
-	tst.w	cfc_rgb8_colors_counter(a3)
-	bne.s	cfc_rgb8_copy_color_table_quit
-	move.w	#FALSE,cfc_rgb8_copy_colors_active(a3) ; copying finished
-	move.w	#cfc_rgb8_fader_delay,cfc_rgb8_fader_counter(a3)
-	move.w	cfc_rgb8_color_table_start(a3),d0
-	bmi.s	cfc_rgb8_copy_color_table_quit
+	dbf	d7,cfc_copy_color_table_loop
+	tst.w	cfc_colors_counter(a3)	; copying finished ?
+	bne.s	cfc_copy_color_table_quit
+	move.w	#FALSE,cfc_copy_colors_active(a3) 
+	move.w	#cfc_fader_delay,cfc_fader_counter(a3)
+	move.w	cfc_table_start(a3),d0
+	bmi.s	cfc_copy_color_table_quit
 	addq.w  #1,d0			; next color table
-	cmp.w	#cfc_rgb8_color_tables_number,d0 ; end of table ?
-	blt.s   cfc_rgb8_copy_color_table_skip2
+	cmp.w	#cfc_color_tables_number,d0 ; overflow ?
+	blt.s   cfc_copy_color_table_skip2
 	moveq   #0,d0			; reset table start
-cfc_rgb8_copy_color_table_skip2
-	move.w	d0,cfc_rgb8_color_table_start(a3)
-cfc_rgb8_copy_color_table_quit
+cfc_copy_color_table_skip2
+	move.w	d0,cfc_table_start(a3)
+cfc_copy_color_table_quit
 	IFNE cl1_size2
 		move.l  (a7)+,a4
 	ENDC
@@ -1526,7 +1513,6 @@ cfc_rgb8_copy_color_table_quit
 
 	CNOP 0,4
 control_counters
-
 ; Morphing-Glenz-Vectors
 	move.w	mgv_morph_counter(a3),d0
 	bmi.s	control_counters_skip2
@@ -1536,22 +1522,22 @@ control_counters
 control_counters_skip1
 	move.w	d0,mgv_morph_counter(a3) 
 control_counters_skip2
-
 ; Color-Fader-Cross
-	move.w	cfc_rgb8_fader_counter(a3),d0
+	move.w	cfc_fader_counter(a3),d0
 	bmi.s	control_counters_skip4
 	subq.w	#1,d0
 	bpl.s	control_counters_skip3
-	move.w	#cfc_rgb8_colors_number*3,cfc_rgb8_colors_counter(a3)
-	clr.w	cfc_rgb8_active(a3)
-	move.w	#sine_table_length/4,cfc_rgb8_fader_angle(a3) ; 90°
-	clr.w	cfc_rgb8_copy_colors_active(a3)
+	move.w	#cfc_colors_number*3,cfc_colors_counter(a3)
+	clr.w	cfc_active(a3)
+	move.w	#sine_table_length/4,cfc_fader_angle(a3) ; 90°
+	clr.w	cfc_copy_colors_active(a3)
 control_counters_skip3
-	move.w	d0,cfc_rgb8_fader_counter(a3) 
+	move.w	d0,cfc_fader_counter(a3) 
 control_counters_skip4
 	rts
 
 
+; Effects-Handler
 	CNOP 0,4
 effects_handler
 	moveq	#INTF_SOFTINT,d1
@@ -1571,9 +1557,9 @@ effects_handler_quit
 	rts
 	CNOP 0,4
 eh_start_colors_fader_cross
-	clr.w	cfc_rgb8_active(a3)
-	move.w	#cfc_rgb8_colors_number*3,cfc_rgb8_colors_counter(a3)
-	clr.w	cfc_rgb8_copy_colors_active(a3)
+	clr.w	cfc_active(a3)
+	move.w	#cfc_colors_number*3,cfc_colors_counter(a3)
+	clr.w	cfc_copy_colors_active(a3)
 	bra.s	effects_handler_quit
 	CNOP 0,4
 eh_start_vert_text_scroll
@@ -1582,7 +1568,6 @@ eh_start_vert_text_scroll
 
 
 	INCLUDE "int-autovectors-handlers.i"
-
 
 	CNOP 0,4
 nmi_interrupt_server
@@ -1596,17 +1581,18 @@ nmi_interrupt_server
 
 
 	CNOP 0,4
-pf1_rgb8_color_table
+pf1_color_table
 	DC.L color00_bits,$f7e954
 
 
 	CNOP 0,4
-pf2_rgb8_color_table
-	DC.L color00_bits,$000000 ; shadow of font
+pf2_color_table
+	DC.L color00_bits
+	DC.L $000000			; shadow of font
 
 
 	CNOP 0,4
-spr_rgb8_color_table
+spr_color_table
 	REPT spr_colors_number
 	DC.L color00_bits
 	ENDR
@@ -1651,11 +1637,9 @@ mgv_object_coordinates
 ; Zoom-In
 	DS.W mgv_object_edge_points_number*3
 
-; Object shapes
-; Shape1 1
+; Object shape1
 	CNOP 0,2
 mgv_object_shape1_coordinates
-; Cuboid 1
 	DC.W -(20*8),-(120*8),-(20*8)	; P0
 	DC.W 20*8,-(120*8),-(20*8)	; P1
 	DC.W 20*8,120*8,-(20*8)		; P2
@@ -1671,10 +1655,9 @@ mgv_object_shape1_coordinates
 	DC.W 0,-(120*8),0		; P12
 	DC.W 0,120*8,0			; P13
 
-; Shape 2
+; Object shape 2
 	CNOP 0,2
 mgv_object_shape2_coordinates
-; Pyramide
 	DC.W -(10*8),-(20*8),-(10*8)	; P0
 	DC.W 10*8,-(20*8),-(10*8)	; P1
 	DC.W 20*8,120*8,-(20*8)		; P2
@@ -1690,10 +1673,9 @@ mgv_object_shape2_coordinates
 	DC.W 0,-(120*8),0		; P12
 	DC.W 0,120*8,0			; P13
 
-; Shape 3
+; Object shape 3
 	CNOP 0,2
 mgv_object_shape3_coordinates
-; Wedge 1
 	DC.W -(20*8),-(80*8),-(20*8); P0
 	DC.W 20*8,-(80*8),-(20*8)	; P1
 	DC.W 20*8,80*8,-(20*8)		; P2
@@ -1709,10 +1691,9 @@ mgv_object_shape3_coordinates
 	DC.W 0,-(120*8),0		; P12
 	DC.W 0,120*8,0			; P13
 
-; Shape 4
+; Object shape 4
 	CNOP 0,2
 mgv_object_shape4_coordinates
-; Wedge 2
 	DC.W -(20*8),-(10*8),-(20*8)	; P0
 	DC.W 20*8,-(10*8),-(20*8)	; P1
 	DC.W 20*8,10*8,-(20*8)		; P2
@@ -1727,12 +1708,11 @@ mgv_object_shape4_coordinates
 	DC.W 20*8,0,0			; P11
 	DC.W 0,-(60*8),0		; P12
 	DC.W 0,60*8,0			; P13
-	IFNE mgv_morph_loop_enabled
 
-; Shape 5
+; Object shape 5
+	IFNE mgv_morph_loop_enabled
 		CNOP 0,2
 mgv_object_shape5_coordinates
-; Zoom-Out
 		DS.W mgv_object_edge_points_number*3
 	ENDC
 
@@ -1883,11 +1863,11 @@ mgv_morph_shapes_table
 
 ; Color-Fader-Cross
 	CNOP 0,4
-cfc_rgb8_color_table_fade_out
+cfc_color_table_fade_out
 	REPT 8
 	DC.L color00_bits
 	ENDR
-cfc_rgb8_color_table
+cfc_color_table
 	REPT 2
 	DC.L color00_bits
 	ENDR

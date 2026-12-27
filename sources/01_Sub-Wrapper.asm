@@ -7,8 +7,8 @@
 ; Code optimized for O.M.A. 2.0 Assembler
 
 
-; Overscan background image in 16 colors with attached sprites
-; 1st copperlist calls 2nd copperlist
+; Overscan background image in 16 colors with attached sprites.
+; 1st copperlist calls 2nd copperlist.
 
 
 	MC68040
@@ -172,21 +172,21 @@ bg_image_y_size			EQU 283
 bg_image_depth			EQU 4
 
 ; Sprite-Fader
-sprf_rgb8_start_color		EQU 1
-sprf_rgb8_color_table_offset	EQU 1
-sprf_rgb8_colors_number		EQU spr_colors_number-1
+sprf_start_color		EQU 1
+sprf_color_table_offset		EQU 1
+sprf_colors_number		EQU spr_colors_number-1
 
 ; Sprite-Fader-In
-sprfi_rgb8_fader_speed_max	EQU 48
-sprfi_rgb8_fader_radius		EQU sprfi_rgb8_fader_speed_max
-sprfi_rgb8_fader_center		EQU sprfi_rgb8_fader_speed_max+1
-sprfi_rgb8_fader_angle_speed	EQU 2
+sprfi_fader_speed_max		EQU 48
+sprfi_fader_radius		EQU sprfi_fader_speed_max
+sprfi_fader_center		EQU sprfi_fader_speed_max+1
+sprfi_fader_angle_speed		EQU 2
 
 ; Sprite-Fader-Out
-sprfo_rgb8_fader_speed_max	EQU 16
-sprfo_rgb8_fader_radius		EQU sprfo_rgb8_fader_speed_max
-sprfo_rgb8_fader_center		EQU sprfo_rgb8_fader_speed_max+1
-sprfo_rgb8_fader_angle_speed	EQU 2
+sprfo_fader_speed_max		EQU 16
+sprfo_fader_radius		EQU sprfo_fader_speed_max
+sprfo_fader_center		EQU sprfo_fader_speed_max+1
+sprfo_fader_angle_speed		EQU 2
 
 
 	INCLUDE "except-vectors.i"
@@ -436,16 +436,16 @@ spr7_y_size2			EQU sprite7_size/(spr_x_size2/LONGWORD_SIZE)
 	INCLUDE "main-variables.i"
 
 ; Sprite-Fader
-sprf_rgb8_colors_counter	RS.W 1
-sprf_rgb8_copy_colors_active	RS.W 1
+sprf_colors_counter		RS.W 1
+sprf_copy_colors_active		RS.W 1
 
 ; Sprite-Fader-In
-sprfi_rgb8_active		RS.W 1
-sprfi_rgb8_fader_angle		RS.W 1
+sprfi_active			RS.W 1
+sprfi_fader_angle		RS.W 1
 
 ; Sprite-Fader-Out
-sprfo_rgb8_active		RS.W 1
-sprfo_rgb8_fader_angle		RS.W 1
+sprfo_active			RS.W 1
+sprfo_fader_angle		RS.W 1
 
 ; Main
 	RS_ALIGN_LONGWORD
@@ -467,17 +467,18 @@ start_01_sub_wrapper
 init_main_variables
 
 ; Sprite-Fader
-	move.w	#sprf_rgb8_colors_number*3,sprf_rgb8_colors_counter(a3)
+	move.w	#sprf_colors_number*3,sprf_colors_counter(a3)
 	moveq	#TRUE,d0
-	move.w	d0,sprf_rgb8_copy_colors_active(a3)
+	move.w	d0,sprf_copy_colors_active(a3)
 
 ; Sprite-Fader-In
-	move.w	d0,sprfi_rgb8_active(a3)
-	move.w	#sine_table_length/4,sprfi_rgb8_fader_angle(a3) ; 90°
+	move.w	d0,sprfi_active(a3)
+	MOVEF.W	sine_table_length/4,d2	; 90°
+	move.w	d2,sprfi_fader_angle(a3) ; 90°
 
 ; Sprite-Fader-Out
-	move.w	#FALSE,sprfo_rgb8_active(a3)
-	move.w	#sine_table_length/4,sprfo_rgb8_fader_angle(a3) ; 90°
+	move.w	#FALSE,sprfo_active(a3)
+	move.w	d2,sprfo_fader_angle(a3) ; 90°
 	rts
 
 	CNOP 0,4
@@ -516,10 +517,10 @@ cl1_init_copperlist
 	CNOP 0,4
 cl1_init_colors
 	COP_SELECT_COLOR_HIGH_BANK 4
-	COP_LOAD_COLORMAP_HIGH COLOR00,16,spr_rgb8_color_table
+	COP_LOAD_COLORMAP_HIGH COLOR00,16,spr_color_table
 
 	COP_SELECT_COLOR_LOW_BANK 4
-	COP_LOAD_COLORMAP_LOW COLOR00,16,spr_rgb8_color_table
+	COP_LOAD_COLORMAP_LOW COLOR00,16,spr_color_table
 	rts
 
 	COP_SET_SPRITE_POINTERS cl1,display,spr_number
@@ -583,10 +584,10 @@ main
 	tst.l	d0
 	bne.s	beam_routines_exit2
 
-	move.w	#sprf_rgb8_colors_number*3,sprf_rgb8_colors_counter(a3)
+	move.w	#sprf_colors_number*3,sprf_colors_counter(a3)
 	moveq	#TRUE,d0
-	move.w	d0,sprf_rgb8_copy_colors_active(a3)
-	move.w	d0,sprfo_rgb8_active(a3)
+	move.w	d0,sprf_copy_colors_active(a3)
+	move.w	d0,sprfo_active(a3)
 	bsr.s	beam_routines
 	rts
 
@@ -596,13 +597,13 @@ beam_routines
 	bsr	wait_beam_position
 	bsr	sprite_fader_in
 	bsr	sprite_fader_out
-	bsr	sprf_rgb8_copy_color_table
+	bsr	sprf_copy_color_table
 	jsr	mouse_handler
 	tst.l	d0			; exit ?
 	bne.s	beam_routines_exit1
-	tst.w	sprfi_rgb8_active(a3)
+	tst.w	sprfi_active(a3)
 	beq.s	beam_routines
-	tst.w	sprfo_rgb8_active(a3)
+	tst.w	sprfo_active(a3)
 	beq.s	beam_routines
 beam_routines_exit1
 	move.w	custom_error_code(a3),d1
@@ -612,76 +613,73 @@ beam_routines_exit2
 	rts
 
 
+; Sprite-Fader
 	CNOP 0,4
 sprite_fader_in
 	movem.l a4-a6,-(a7)
-	tst.w	sprfi_rgb8_active(a3)
+	tst.w	sprfi_active(a3)
 	bne.s	sprite_fader_in_quit
-	move.w	sprfi_rgb8_fader_angle(a3),d2
+	move.w	sprfi_fader_angle(a3),d2
 	move.w	d2,d0
-	ADDF.W	sprfi_rgb8_fader_angle_speed,d0
-	cmp.w	#sine_table_length/2,d0 ; <= 180° ?
+	ADDF.W	sprfi_fader_angle_speed,d0
+	cmp.w	#sine_table_length/2,d0 ; overflow ?
 	ble.s   sprite_fader_in_skip
-	MOVEF.W sine_table_length/2,d0
+	MOVEF.W sine_table_length/2,d0	; reset angle
 sprite_fader_in_skip
-	move.w	d0,sprfi_rgb8_fader_angle(a3) 
-	MOVEF.W sprf_rgb8_colors_number*3,d6 ; RGB counter
+	move.w	d0,sprfi_fader_angle(a3) 
+	MOVEF.W sprf_colors_number*3,d6 ; RGB counter
 	lea	sine_table,a0	
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	MULSF.W sprfi_rgb8_fader_radius*2,d0,d1 ; y' = yr*sin(w)
+	MULSF.W sprfi_fader_radius*2,d0,d1 ; y' = yr*sin(w)
 	swap	d0			; /2^16
-	ADDF.W	sprfi_rgb8_fader_center,d0
-	lea	spr_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
-	lea	sprfi_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
-	MOVEF.W sprf_rgb8_colors_number-1,d7
-	bsr	sprf_rgb8_fader
-	move.w	d0,sprf_rgb8_colors_counter(a3) ; fader finished ?
+	ADDF.W	sprfi_fader_center,d0
+	lea	spr_color_table+(sprf_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
+	lea	sprfi_color_table+(sprf_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
+	MOVEF.W sprf_colors_number-1,d7
+	bsr	sprf_fader
+	move.w	d0,sprf_colors_counter(a3) ; fader finished ?
 	bne.s	sprite_fader_in_quit
-	move.w	#FALSE,sprfi_rgb8_active(a3)
+	move.w	#FALSE,sprfi_active(a3)
 sprite_fader_in_quit
 	movem.l (a7)+,a4-a6
 	rts
 
-
 	CNOP 0,4
 sprite_fader_out
 	movem.l a4-a6,-(a7)
-	tst.w	sprfo_rgb8_active(a3)
+	tst.w	sprfo_active(a3)
 	bne.s	sprite_fader_out_quit
-	move.w	sprfo_rgb8_fader_angle(a3),d2
+	move.w	sprfo_fader_angle(a3),d2
 	move.w	d2,d0
-	ADDF.W	sprfo_rgb8_fader_angle_speed,d0
-	cmp.w	#sine_table_length/2,d0 ; <= 180° ?
+	ADDF.W	sprfo_fader_angle_speed,d0
+	cmp.w	#sine_table_length/2,d0 ; overflow ?
 	ble.s	sprite_fader_out_skip
 	MOVEF.W sine_table_length/2,d0
 sprite_fader_out_skip
-	move.w	d0,sprfo_rgb8_fader_angle(a3) 
-	MOVEF.W sprf_rgb8_colors_number*3,d6 ; RGB counter
+	move.w	d0,sprfo_fader_angle(a3) 
+	MOVEF.W sprf_colors_number*3,d6 ; RGB counter
 	lea	sine_table,a0	
 	move.w	(a0,d2.w*2),d0		; sin(w)
-	MULSF.W sprfo_rgb8_fader_radius*2,d0,d1 ; y' = yr*sin(w)
+	MULSF.W sprfo_fader_radius*2,d0,d1 ; y' = yr*sin(w)
 	swap	d0			; /2^16
-	ADDF.W	sprfo_rgb8_fader_center,d0
-	lea	spr_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
-	lea	sprfo_rgb8_color_table+(sprf_rgb8_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
-	MOVEF.W sprf_rgb8_colors_number-1,d7
-	bsr	sprf_rgb8_fader
-	move.w	d0,sprf_rgb8_colors_counter(a3) ; fader finished ?
+	ADDF.W	sprfo_fader_center,d0
+	lea	spr_color_table+(sprf_color_table_offset*LONGWORD_SIZE)(pc),a0 ; colors buffer
+	lea	sprfo_color_table+(sprf_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination values
+	MOVEF.W sprf_colors_number-1,d7
+	bsr	sprf_fader
+	move.w	d0,sprf_colors_counter(a3) ; fader finished ?
 	bne.s	sprite_fader_out_quit
-	move.w	#FALSE,sprfo_rgb8_active(a3)
+	move.w	#FALSE,sprfo_active(a3)
 sprite_fader_out_quit
 	movem.l (a7)+,a4-a6
 	rts
 
-
 	RGB8_COLOR_FADER sprf
-
 
 	COPY_RGB8_COLORS_TO_COPPERLIST sprf,spr,cl1,cl1_COLOR00_high5,cl1_COLOR00_low5
 
 
 	INCLUDE "int-autovectors-handlers.i"
-
 
 	CNOP 0,4
 nmi_interrupt_server
@@ -695,7 +693,7 @@ nmi_interrupt_server
 
 
 	CNOP 0,4
-spr_rgb8_color_table
+spr_color_table
 	REPT spr_colors_number
 	DC.L color00_bits
 	ENDR
@@ -708,11 +706,11 @@ spr_pointers_display
 
 ; Sprite-Fader
 	CNOP 0,4
-sprfi_rgb8_color_table
+sprfi_color_table
 	INCLUDE "Superglenz:colorpalettes/256x283x16-Skyline.ct"
 
 	CNOP 0,4
-sprfo_rgb8_color_table
+sprfo_color_table
 	REPT spr_colors_number
 	DC.L color00_bits
 	ENDR

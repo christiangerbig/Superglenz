@@ -223,7 +223,7 @@ cl1_begin			RS.B 0
 
 cl1_end				RS.L 1
 
-cl1_copperlist_size	RS.B 0
+cl1_copperlist_size		RS.B 0
 
 
 	RSRESET
@@ -405,10 +405,10 @@ init_CIA_timers
 	CNOP 0,4
 init_colors
 	CPU_SELECT_COLOR_HIGH_BANK 0
-	CPU_LOAD_COLORMAP_HIGH COLOR00,1,pf1_rgb8_color_table
+	CPU_LOAD_COLORMAP_HIGH COLOR00,1,pf1_color_table
 
 	CPU_SELECT_COLOR_LOW_BANK 0
-	CPU_LOAD_COLORMAP_LOW COLOR00,1,pf1_rgb8_color_table
+	CPU_LOAD_COLORMAP_LOW COLOR00,1,pf1_color_table
 	rts
 
 
@@ -426,7 +426,7 @@ cl1_init_copperlist
 alloc_custom_memory
 	move.l	global_references_table(a3),a2
 	move.l	gr_custom_memory_table(a2),a2
-	moveq	#custom_memory_number-1,d7
+	MOVEF.W	custom_memory_number-1,d7
 alloc_custom_memory_loop
 	move.l	(a2)+,d0		; memory block size
 	CMPF.L	CUSTOM_MEMORY_CHIP,(a2)+
@@ -476,7 +476,7 @@ pt_mouse_handler_skip
 free_custom_memory
 	move.l	global_references_table(a3),a2
 	move.l	gr_custom_memory_table(a2),a2
-	moveq	#custom_memory_number-1,d7
+	MOVEF.W	custom_memory_number-1,d7
 free_custom_memory_loop
 	move.l	(a2),d0			; memory block size
 	addq.w	#QUADWORD_SIZE,a2	; skip size&type
@@ -491,7 +491,6 @@ free_custom_memory_skip
 
 	INCLUDE "int-autovectors-handlers.i"
 
-
 	IFEQ pt_ciatiming_enabled
 		CNOP 0,4
 ciab_ta_interrupt_server
@@ -499,7 +498,6 @@ ciab_ta_interrupt_server
 		CNOP 0,4
 vertb_interrupt_server
 	ENDC
-
 
 ; PT-Replay
 	IFEQ pt_music_fader_enabled
@@ -525,16 +523,13 @@ pt_SetSoftInterrupt
 	move.w	#INTF_SOFTINT|INTF_SETCLR,_CUSTOM+INTREQ
 	rts
 
-
 	CNOP 0,4
 ciab_tb_interrupt_server
 	PT_TIMER_INTERRUPT_SERVER
 
-
 	CNOP 0,4
 exter_interrupt_server
 	rts
-
 
 	CNOP 0,4
 nmi_interrupt_server
@@ -548,7 +543,7 @@ nmi_interrupt_server
 
 
 	CNOP 0,4
-pf1_rgb8_color_table
+pf1_color_table
 	DC.L color00_bits
 
 
